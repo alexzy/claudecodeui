@@ -1,10 +1,9 @@
 import { EditorView } from '@codemirror/view';
-import { unifiedMergeView } from '@codemirror/merge';
+import { getChunks, unifiedMergeView } from '@codemirror/merge';
 import type { Extension } from '@codemirror/state';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { usePaletteOps } from '@/modules/command-palette';
 import { useTheme } from '@/shared/context/ThemeContext';
 import { useCodeEditorDocument } from '@/modules/code-editor/hooks/useCodeEditorDocument';
 import { useCodeEditorSettings } from '@/modules/code-editor/hooks/useCodeEditorSettings';
@@ -12,9 +11,9 @@ import { useEditorKeyboardShortcuts } from '@/modules/code-editor/hooks/useEdito
 import type { CodeEditorFile, CodeEditorGotoTarget } from '@/shared/types';
 import { createMinimapExtension, createScrollToFirstChunkExtension, getLanguageExtensions } from '@/modules/code-editor/utils/editorExtensions';
 import { getEditorStyles } from '@/modules/code-editor/utils/editorStyles';
-import { createEditorToolbarPanelExtension } from '@/modules/code-editor/utils/editorToolbarPanel';
 import CodeEditorFooter from '@/modules/code-editor/CodeEditorFooter';
-import CodeEditorHeader from '@/modules/code-editor/CodeEditorHeader';
+import CodeEditorDiffControls from '@/modules/code-editor/CodeEditorDiffControls';
+import CodeEditorHeader, { HEADER_BUTTON_CLASS_NAME } from '@/modules/code-editor/CodeEditorHeader';
 import CodeEditorLoadingState from '@/modules/code-editor/CodeEditorLoadingState';
 import CodeEditorSurface from '@/modules/code-editor/CodeEditorSurface';
 import CodeEditorBinaryFile from '@/modules/code-editor/CodeEditorBinaryFile';
@@ -46,13 +45,17 @@ export default function CodeEditor({
   onPopOut = null,
 }: CodeEditorProps) {
   const { t } = useTranslation('codeEditor');
-  const paletteOps = usePaletteOps();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showDiff, setShowDiff] = useState(Boolean(file.diffInfo));
   const [markdownPreview, setMarkdownPreview] = useState(false);
   // Path of the HTML file being previewed; a path rather than a flag, so opening another file shows its source.
   const [htmlPreviewPath, setHtmlPreviewPath] = useState<string | null>(null);
   const htmlPreview = htmlPreviewPath === file.path;
+  // Where the preview puts its buttons; state, because the preview can only render them once the header is there.
+  const [previewActionsSlot, setPreviewActionsSlot] = useState<HTMLElement | null>(null);
+  // The live editor and its number of changes, for the header's change buttons.
+  const [editorView, setEditorView] = useState<EditorView | null>(null);
+  const [changeCount, setChangeCount] = useState(0);
 
   // The code editor follows the app-wide theme; it has no theme of its own.
   const { isDarkMode } = useTheme();
@@ -149,34 +152,22 @@ export default function CodeEditor({
     [file, showDiff],
   );
 
-  const toolbarPanelExtension = useMemo(
-    () => (
-      createEditorToolbarPanelExtension({
-        file,
-        showDiff,
-        isSidebar,
-        isExpanded,
-        onToggleDiff: () => setShowDiff((previous) => !previous),
-        onPopOut,
-        onToggleExpand,
-        labels: {
-          changes: t('toolbar.changes'),
-          previousChange: t('toolbar.previousChange'),
-          nextChange: t('toolbar.nextChange'),
-          hideDiff: t('toolbar.hideDiff'),
-          showDiff: t('toolbar.showDiff'),
-          collapse: t('toolbar.collapse'),
-          expand: t('toolbar.expand'),
-        },
-      })
-    ),
-    [file, isExpanded, isSidebar, onPopOut, onToggleExpand, showDiff, t],
+  // A new editor reports no update, so its changes are counted here first.
+  const handleViewCreated = useCallback((view: EditorView) => {
+    setEditorView(view);
+    setChangeCount(getChunks(view.state)?.chunks.length ?? 0);
+  }, []);
+
+  // Counted on every edit, which can add, merge or undo changes.
+  const changeCountExtension = useMemo(
+    () => EditorView.updateListener.of((update) => setChangeCount(getChunks(update.state)?.chunks.length ?? 0)),
+    [],
   );
 
   const extensions = useMemo(() => {
     const allExtensions: Extension[] = [
       ...getLanguageExtensions(file.name),
-      ...toolbarPanelExtension,
+      changeCountExtension,
     ];
 
     if (file.diffInfo && showDiff && file.diffInfo.old_string !== undefined) {
@@ -204,7 +195,7 @@ export default function CodeEditor({
     minimapExtension,
     scrollToFirstChunkExtension,
     showDiff,
-    toolbarPanelExtension,
+    changeCountExtension,
     wordWrap,
   ]);
 
@@ -299,7 +290,20 @@ export default function CodeEditor({
             onToggleMarkdownPreview={() => setMarkdownPreview((previous) => !previous)}
             htmlPreview={htmlPreview}
             onToggleHtmlPreview={() => setHtmlPreviewPath(htmlPreview ? null : file.path)}
-            onOpenSettings={() => paletteOps.openSettings('appearance')}
+            diffControls={file.diffInfo && !htmlPreview && !(markdownPreview && isMarkdownFile) ? (
+              <CodeEditorDiffControls
+                key={file.path}
+                view={editorView}
+                changeCount={changeCount}
+                showDiff={showDiff}
+                onToggleDiff={() => setShowDiff((previous) => !previous)}
+                buttonClassName={HEADER_BUTTON_CLASS_NAME}
+              />
+            ) : null}
+            onPreviewActionsSlot={setPreviewActionsSlot}
+            onPopOut={onPopOut}
+            isExpanded={isExpanded}
+            onToggleExpand={onToggleExpand}
             onDownload={handleDownload}
             onSave={handleSave}
             onToggleFullscreen={() => setIsFullscreen((previous) => !previous)}
@@ -312,7 +316,9 @@ export default function CodeEditor({
               previewMarkdown: t('actions.previewMarkdown'),
               previewHtml: t('htmlPreview.show', 'Preview page'),
               editHtml: t('htmlPreview.hide', 'Show source'),
-              settings: t('toolbar.settings'),
+              popOut: t('toolbar.popOut', 'Open in a window'),
+              collapse: t('toolbar.collapse'),
+              expand: t('toolbar.expand'),
               download: t('actions.download'),
               save: t('actions.save'),
               saving: t('actions.saving'),
@@ -337,6 +343,8 @@ export default function CodeEditor({
                 projectId={fileProjectId}
                 filePath={file.path}
                 hasUnsavedChanges={hasUnsavedChanges}
+                actionsSlot={previewActionsSlot}
+                buttonClassName={HEADER_BUTTON_CLASS_NAME}
               />
             ) : (
             <CodeEditorSurface
@@ -349,6 +357,7 @@ export default function CodeEditor({
               showLineNumbers={showLineNumbers}
               extensions={extensions}
               gotoTarget={gotoTarget}
+              onViewCreated={handleViewCreated}
             />
             )}
           </div>

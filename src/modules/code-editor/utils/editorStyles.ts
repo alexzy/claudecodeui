@@ -43,37 +43,5 @@ export const getEditorStyles = (isDarkMode: boolean) => {
     .cm-gutter.cm-gutter-minimap {
       background-color: ${isDarkMode ? '#1e1e1e' : '#f5f5f5'};
     }
-
-    .cm-editor-toolbar-panel {
-      padding: 4px 10px;
-      background-color: ${isDarkMode ? '#1f2937' : '#ffffff'};
-      border-bottom: 1px solid ${isDarkMode ? '#374151' : '#e5e7eb'};
-      color: ${isDarkMode ? '#d1d5db' : '#374151'};
-      font-size: 12px;
-    }
-
-    .cm-diff-nav-btn,
-    .cm-toolbar-btn {
-      padding: 3px;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      border-radius: 4px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: inherit;
-      transition: background-color 0.2s;
-    }
-
-    .cm-diff-nav-btn:hover,
-    .cm-toolbar-btn:hover {
-      background-color: ${isDarkMode ? '#374151' : '#f3f4f6'};
-    }
-
-    .cm-diff-nav-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
   `;
 };

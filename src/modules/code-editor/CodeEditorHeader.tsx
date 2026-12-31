@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Code2, Copy, Download, Eye, Maximize2, Minimize2, Save, Settings as SettingsIcon, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { AppWindow, Check, Code2, Copy, Download, Eye, Maximize2, Minimize2, Save, X } from 'lucide-react';
 
 import { copyTextToClipboard } from '@/shared/utils';
 import type { CodeEditorFile } from '@/shared/types';
+
+/** Shared with the controls that CodeEditor and HtmlPreviewPane add to the row, so all of it looks alike. */
+export const HEADER_BUTTON_CLASS_NAME = 'flex shrink-0 items-center justify-center rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white';
 
 type CodeEditorHeaderProps = {
   file: CodeEditorFile;
@@ -17,7 +21,13 @@ type CodeEditorHeaderProps = {
   onToggleMarkdownPreview: () => void;
   htmlPreview: boolean;
   onToggleHtmlPreview: () => void;
-  onOpenSettings: () => void;
+  /** Steps through the changes of a file opened from a diff. */
+  diffControls: ReactNode;
+  onPreviewActionsSlot: (element: HTMLElement | null) => void;
+  /** Null where the editor already floats, like onToggleExpand. */
+  onPopOut: (() => void) | null;
+  isExpanded: boolean;
+  onToggleExpand: (() => void) | null;
   onDownload: () => void;
   onSave: () => void;
   onToggleFullscreen: () => void;
@@ -30,7 +40,9 @@ type CodeEditorHeaderProps = {
     previewMarkdown: string;
     previewHtml: string;
     editHtml: string;
-    settings: string;
+    popOut: string;
+    collapse: string;
+    expand: string;
     download: string;
     save: string;
     saving: string;
@@ -56,7 +68,11 @@ export default function CodeEditorHeader({
   onToggleMarkdownPreview,
   htmlPreview,
   onToggleHtmlPreview,
-  onOpenSettings,
+  diffControls,
+  onPreviewActionsSlot,
+  onPopOut,
+  isExpanded,
+  onToggleExpand,
   onDownload,
   onSave,
   onToggleFullscreen,
@@ -86,9 +102,9 @@ export default function CodeEditorHeader({
   };
 
   return (
-    <div className="flex min-w-0 flex-shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-      {/* File info - can shrink */}
-      <div className="flex min-w-0 flex-1 shrink items-center gap-2">
+    <div className="flex min-w-0 flex-shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border px-3 py-1.5">
+      {/* File info: shrinks down to its basis, below which the buttons take a row of their own */}
+      <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
         <div className="min-w-0 shrink">
           <div className="flex min-w-0 items-center gap-2">
             <h3 className="truncate text-sm font-medium text-gray-900 dark:text-white">{file.name}</h3>
@@ -125,8 +141,7 @@ export default function CodeEditorHeader({
         </div>
       </div>
 
-      {/* Buttons - don't shrink, always visible */}
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-0.5">
         {isMarkdownFile && (
           <button
             type="button"
@@ -146,26 +161,40 @@ export default function CodeEditorHeader({
           <button
             type="button"
             onClick={onToggleHtmlPreview}
-            className="flex items-center justify-center rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+            className={HEADER_BUTTON_CLASS_NAME}
             title={htmlPreview ? labels.editHtml : labels.previewHtml}
           >
             {htmlPreview ? <Code2 className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="flex items-center justify-center rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-          title={labels.settings}
-        >
-          <SettingsIcon className="h-4 w-4" />
-        </button>
+        {diffControls}
+
+        {/* Filled by HtmlPreviewPane, which owns the link its buttons act on. */}
+        <div ref={onPreviewActionsSlot} className="contents" />
+
+        {onPopOut && (
+          <button type="button" onClick={onPopOut} className={HEADER_BUTTON_CLASS_NAME} title={labels.popOut} aria-label={labels.popOut}>
+            <AppWindow className="h-4 w-4" />
+          </button>
+        )}
+
+        {onToggleExpand && (
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            className={HEADER_BUTTON_CLASS_NAME}
+            title={isExpanded ? labels.collapse : labels.expand}
+            aria-label={isExpanded ? labels.collapse : labels.expand}
+          >
+            {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+        )}
 
         <button
           type="button"
           onClick={onDownload}
-          className="flex items-center justify-center rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+          className={HEADER_BUTTON_CLASS_NAME}
           title={labels.download}
         >
           <Download className="h-4 w-4" />
@@ -195,7 +224,7 @@ export default function CodeEditorHeader({
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="flex items-center justify-center rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+            className={HEADER_BUTTON_CLASS_NAME}
             title={isFullscreen ? labels.exitFullscreen : labels.fullscreen}
           >
             {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -205,7 +234,7 @@ export default function CodeEditorHeader({
         <button
           type="button"
           onClick={onClose}
-          className="flex items-center justify-center rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
+          className={HEADER_BUTTON_CLASS_NAME}
           title={labels.close}
         >
           <X className="h-4 w-4" />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, Link2Off, RefreshCw } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Check, ExternalLink, Link2, Link2Off, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { api, readApiJson } from '@/shared/api';
@@ -10,14 +11,15 @@ type HtmlPreviewPaneProps = {
   projectId: string;
   filePath: string;
   hasUnsavedChanges: boolean;
+  /** Place in the editor's header for the buttons, which act on the link kept here. */
+  actionsSlot: HTMLElement | null;
+  buttonClassName: string;
 };
 
 type PreviewLink = { id: string; url: string; rootPath: string };
 
-const BUTTON_CLASS_NAME = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40';
-
 /** Rendered by CodeEditor in place of the source while an HTML file is previewed. */
-export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges }: HtmlPreviewPaneProps) {
+export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges, actionsSlot, buttonClassName }: HtmlPreviewPaneProps) {
   const { t } = useTranslation('codeEditor');
   // The page's own address, which the frame, the new tab and the copied link all share.
   const [link, setLink] = useState<PreviewLink | null>(null);
@@ -65,6 +67,7 @@ export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges
   };
 
   const address = link ? new URL(link.url, window.location.origin).href : '';
+  const sharedFolder = link ? t('htmlPreview.sharedFolder', 'Shared folder: {{folder}}', { folder: link.rootPath }) : '';
   const labels = {
     reload: t('htmlPreview.reload', 'Reload'),
     open: t('htmlPreview.openInNewTab', 'Open in new tab'),
@@ -74,28 +77,34 @@ export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 py-1 text-xs text-muted-foreground">
-        <span className="min-w-0 flex-1 truncate" title={link?.rootPath}>
-          {hasUnsavedChanges
-            ? t('htmlPreview.unsaved', 'Showing the saved file; save to see your changes.')
-            : link && t('htmlPreview.sharedFolder', 'Shared folder: {{folder}}', { folder: link.rootPath })}
-        </span>
-        <button type="button" className={BUTTON_CLASS_NAME} disabled={!link} title={labels.reload} aria-label={labels.reload} onClick={() => setReloadCount((count) => count + 1)}>
-          <RefreshCw className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" className={BUTTON_CLASS_NAME} disabled={!link} title={labels.open} aria-label={labels.open} onClick={() => window.open(address, '_blank', 'noopener')}>
-          <ExternalLink className="h-3.5 w-3.5" />
-        </button>
-        <button type="button" className={BUTTON_CLASS_NAME} disabled={!link} title={labels.copy} aria-label={labels.copy} onClick={() => void copyTextToClipboard(address).then(setIsCopied)}>
-          {isCopied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
-        </button>
-        <button type="button" className={BUTTON_CLASS_NAME} disabled={!link} title={labels.revoke} aria-label={labels.revoke} onClick={() => setIsConfirmingRevoke(true)}>
-          <Link2Off className="h-3.5 w-3.5" />
-        </button>
-      </div>
+      {actionsSlot && createPortal(
+        <>
+          <button type="button" className={buttonClassName} disabled={!link} title={labels.reload} aria-label={labels.reload} onClick={() => setReloadCount((count) => count + 1)}>
+            <RefreshCw className="h-4 w-4" />
+          </button>
+          <button type="button" className={buttonClassName} disabled={!link} title={labels.open} aria-label={labels.open} onClick={() => window.open(address, '_blank', 'noopener')}>
+            <ExternalLink className="h-4 w-4" />
+          </button>
+          <button type="button" className={buttonClassName} disabled={!link} title={`${labels.copy}\n${sharedFolder}`} aria-label={labels.copy} onClick={() => void copyTextToClipboard(address).then(setIsCopied)}>
+            {isCopied ? <Check className="h-4 w-4 text-green-600" /> : <Link2 className="h-4 w-4" />}
+          </button>
+          <button type="button" className={buttonClassName} disabled={!link} title={labels.revoke} aria-label={labels.revoke} onClick={() => setIsConfirmingRevoke(true)}>
+            <Link2Off className="h-4 w-4" />
+          </button>
+        </>,
+        actionsSlot,
+      )}
+      {hasUnsavedChanges && (
+        <p className="shrink-0 border-b border-border px-3 py-1 text-xs text-muted-foreground">
+          {t('htmlPreview.unsaved', 'Showing the saved file; save to see your changes.')}
+        </p>
+      )}
       {isConfirmingRevoke && (
         <div role="alert" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/50 px-3 py-2 text-xs text-foreground">
-          <span className="min-w-0 flex-1">{t('htmlPreview.confirmRevoke', 'Everyone you gave a link to this folder will lose access.')}</span>
+          <span className="min-w-0 flex-1 basis-48 break-words">
+            {t('htmlPreview.confirmRevoke', 'Everyone you gave a link to this folder will lose access.')}
+            <span className="block text-muted-foreground">{sharedFolder}</span>
+          </span>
           <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setIsConfirmingRevoke(false)}>{t('htmlPreview.cancel', 'Cancel')}</Button>
           <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={() => void revoke()}>{labels.revoke}</Button>
         </div>

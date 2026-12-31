@@ -47,6 +47,7 @@ const renderSurface = (content: string, gotoTarget: CodeEditorGotoTarget | null)
       fontSize={14}
       showLineNumbers
       extensions={[]}
+      onViewCreated={() => undefined}
       gotoTarget={gotoTarget}
     />,
   );
@@ -81,6 +82,7 @@ test('editing the file does not pull the caret back to the reference', () => {
       fontSize={14}
       showLineNumbers
       extensions={[]}
+      onViewCreated={() => undefined}
       gotoTarget={target}
     />,
   );
@@ -100,6 +102,7 @@ test('clicking the same reference again is a new request and jumps again', () =>
       fontSize={14}
       showLineNumbers
       extensions={[]}
+      onViewCreated={() => undefined}
       gotoTarget={{ line: 12 }}
     />,
   );

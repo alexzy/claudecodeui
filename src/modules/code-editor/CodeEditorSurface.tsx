@@ -19,6 +19,8 @@ type CodeEditorSurfaceProps = {
   extensions: Extension[];
   // Line to reveal once the document is loaded (`path:line` references).
   gotoTarget?: CodeEditorGotoTarget | null;
+  /** Hands the editor to the header, whose buttons step through the changes in it. */
+  onViewCreated: (view: EditorView) => void;
 };
 
 /** Rendered by CodeEditor inside the code-editor module to show either the CodeMirror editing surface or the markdown preview. */
@@ -32,6 +34,7 @@ export default function CodeEditorSurface({
   showLineNumbers,
   extensions,
   gotoTarget = null,
+  onViewCreated,
 }: CodeEditorSurfaceProps) {
   // Tracked as state, not a ref: the editor view is created after the first
   // render, and a ref would not re-run the effect once it lands.
@@ -69,7 +72,10 @@ export default function CodeEditorSurface({
 
   return (
     <CodeMirror
-      onCreateEditor={setView}
+      onCreateEditor={(created) => {
+        setView(created);
+        onViewCreated(created);
+      }}
       value={content}
       onChange={onChange}
       extensions={extensions}

@@ -5,9 +5,9 @@
     "nextChange": "Next change",
     "hideDiff": "Hide diff highlighting",
     "showDiff": "Show diff highlighting",
-    "settings": "Editor Settings",
     "collapse": "Collapse editor",
-    "expand": "Expand editor to full width"
+    "expand": "Expand editor to full width",
+    "popOut": "Open in a window"
   },
   "loading": "Loading {{fileName}}...",
   "header": {
