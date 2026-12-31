@@ -47,5 +47,20 @@
   "unsavedChanges": {
     "confirmClose": "您有未保存的更改。关闭此文件并放弃这些更改？",
     "indicator": "未保存的更改"
+  },
+  "htmlPreview": {
+    "reload": "重新加载",
+    "openInNewTab": "在新标签页打开",
+    "copyLink": "复制链接（能访问本服务器的人都可以打开）",
+    "unsaved": "显示的是已保存的文件，保存后才能看到修改。",
+    "sharedFolder": "共享目录：{{folder}}",
+    "revoke": "撤销链接",
+    "confirmRevoke": "撤销后，之前分享出去的该目录链接都将无法打开。",
+    "revoked": "链接已撤销。",
+    "createLink": "生成新链接并预览",
+    "revokeFailed": "撤销链接失败。",
+    "cancel": "取消",
+    "show": "预览页面",
+    "hide": "查看源码"
   }
 }

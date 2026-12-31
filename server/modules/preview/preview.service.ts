@@ -6,6 +6,11 @@ import { AppError } from '@/shared/utils.js';
 
 type PreviewServiceDependencies = {
   getProjectPathById: (projectId: string) => string | null;
+  links: {
+    getRootPath(linkId: string): string | null;
+    findOrCreate(userId: number, rootPath: string, newLinkId: string): string;
+    delete(userId: number, linkId: string): boolean;
+  };
 };
 
 type PreviewLink = {
@@ -49,13 +54,9 @@ function countParentLevels(html: string): number {
  * Used by this module's composition root to hand out unguessable links to one
  * directory of a project and to resolve requests made through them.
  */
-export function createPreviewService({ getProjectPathById }: PreviewServiceDependencies) {
-  // In memory while this is a prototype, so links end with the process. The
-  // finished version keeps them in a table and lets them be revoked.
-  const rootById = new Map<string, string>();
-
+export function createPreviewService({ getProjectPathById, links }: PreviewServiceDependencies) {
   return {
-    async create(projectId: string, filePath: string): Promise<PreviewLink> {
+    async create(userId: number, projectId: string, filePath: string): Promise<PreviewLink> {
       const projectPath = getProjectPathById(projectId);
       if (!projectPath) {
         throw previewError('Project not found', 404, 'PROJECT_NOT_FOUND');
@@ -76,19 +77,21 @@ export function createPreviewService({ getProjectPathById }: PreviewServiceDepen
         rootPath = path.dirname(rootPath);
       }
 
-      let id = [...rootById].find(([, root]) => root === rootPath)?.[0];
-      if (!id) {
-        id = randomBytes(16).toString('base64url');
-        rootById.set(id, rootPath);
-      }
-
+      const id = links.findOrCreate(userId, rootPath, randomBytes(16).toString('base64url'));
       const pageUrl = path.relative(rootPath, pagePath).split(path.sep).map(encodeURIComponent).join('/');
       return { id, url: `/preview/${id}/${pageUrl}`, rootPath };
     },
 
+    /** Ends a link for everyone who has it; previewing the page again makes a new one. */
+    revoke(userId: number, linkId: string): void {
+      if (!links.delete(userId, linkId)) {
+        throw previewError('Preview link not found', 404, 'PREVIEW_LINK_NOT_FOUND');
+      }
+    },
+
     /** Resolves a requested path to a real file, or null for anything a link must not reveal. */
     async resolve(id: string, relativePath: string): Promise<string | null> {
-      const rootPath = rootById.get(id);
+      const rootPath = links.getRootPath(id);
       if (!rootPath || relativePath.includes('\0')) return null;
 
       const segments = relativePath.split(/[\\/]/);

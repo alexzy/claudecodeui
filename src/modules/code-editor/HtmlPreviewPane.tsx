@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, RefreshCw } from 'lucide-react';
+import { Check, Copy, ExternalLink, Link2Off, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { api, readApiJson } from '@/shared/api';
+import { Button } from '@/shared/ui';
 import { copyTextToClipboard } from '@/shared/utils';
 
 type HtmlPreviewPaneProps = {
@@ -11,7 +12,7 @@ type HtmlPreviewPaneProps = {
   hasUnsavedChanges: boolean;
 };
 
-type PreviewLink = { url: string; rootPath: string };
+type PreviewLink = { id: string; url: string; rootPath: string };
 
 const BUTTON_CLASS_NAME = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40';
 
@@ -26,6 +27,11 @@ export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges
   const [reloadCount, setReloadCount] = useState(0);
   // Confirms the copy on the button for a moment.
   const [isCopied, setIsCopied] = useState(false);
+  // Revoking cuts off everyone the link was given to, so it takes a second click.
+  const [isConfirmingRevoke, setIsConfirmingRevoke] = useState(false);
+  // Counts the links asked for; a new one is only made on request once the last was revoked.
+  const [linkRequest, setLinkRequest] = useState(0);
+  const [isRevoked, setIsRevoked] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
@@ -36,7 +42,7 @@ export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges
         if (isCurrent) setError(cause instanceof Error ? cause.message : String(cause));
       });
     return () => { isCurrent = false; };
-  }, [projectId, filePath]);
+  }, [projectId, filePath, linkRequest]);
 
   useEffect(() => {
     if (!isCopied) return undefined;
@@ -44,11 +50,26 @@ export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges
     return () => clearTimeout(timer);
   }, [isCopied]);
 
+  const revoke = async () => {
+    if (!link) return;
+    setIsConfirmingRevoke(false);
+    try {
+      const response = await api.revokePreview(link.id);
+      // Already gone is what was asked for.
+      if (!response.ok && response.status !== 404) throw new Error(t('htmlPreview.revokeFailed', 'Could not revoke the link.'));
+      setLink(null);
+      setIsRevoked(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
   const address = link ? new URL(link.url, window.location.origin).href : '';
   const labels = {
     reload: t('htmlPreview.reload', 'Reload'),
     open: t('htmlPreview.openInNewTab', 'Open in new tab'),
     copy: t('htmlPreview.copyLink', 'Copy link (anyone who can reach this server can open it)'),
+    revoke: t('htmlPreview.revoke', 'Revoke link'),
   };
 
   return (
@@ -68,7 +89,25 @@ export default function HtmlPreviewPane({ projectId, filePath, hasUnsavedChanges
         <button type="button" className={BUTTON_CLASS_NAME} disabled={!link} title={labels.copy} aria-label={labels.copy} onClick={() => void copyTextToClipboard(address).then(setIsCopied)}>
           {isCopied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
         </button>
+        <button type="button" className={BUTTON_CLASS_NAME} disabled={!link} title={labels.revoke} aria-label={labels.revoke} onClick={() => setIsConfirmingRevoke(true)}>
+          <Link2Off className="h-3.5 w-3.5" />
+        </button>
       </div>
+      {isConfirmingRevoke && (
+        <div role="alert" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/50 px-3 py-2 text-xs text-foreground">
+          <span className="min-w-0 flex-1">{t('htmlPreview.confirmRevoke', 'Everyone you gave a link to this folder will lose access.')}</span>
+          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setIsConfirmingRevoke(false)}>{t('htmlPreview.cancel', 'Cancel')}</Button>
+          <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={() => void revoke()}>{labels.revoke}</Button>
+        </div>
+      )}
+      {isRevoked && (
+        <div className="space-y-3 p-6 text-center text-sm text-muted-foreground">
+          <p>{t('htmlPreview.revoked', 'The link has been revoked.')}</p>
+          <Button variant="outline" size="sm" onClick={() => { setIsRevoked(false); setLinkRequest((count) => count + 1); }}>
+            {t('htmlPreview.createLink', 'Create a new link and preview')}
+          </Button>
+        </div>
+      )}
       {error && <p className="p-4 text-sm text-destructive">{error}</p>}
       {link && !error && (
         <iframe

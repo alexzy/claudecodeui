@@ -283,6 +283,17 @@ CREATE TABLE IF NOT EXISTS session_pins (
 CREATE INDEX IF NOT EXISTS idx_session_pins_user_order ON session_pins(user_id, pin_id DESC);
 `;
 
+/** One link per user and folder: the id is the whole address of a previewed page and never changes until it is revoked. */
+export const PREVIEW_LINKS_TABLE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS preview_links (
+    link_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    root_path TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, root_path)
+);
+`;
+
 export const INIT_SCHEMA_SQL = `
 -- Initialize authentication database
 PRAGMA foreign_keys = ON;

@@ -3,9 +3,14 @@ import express from 'express';
 import type { createPreviewService } from '@/modules/preview/preview.service.js';
 import { AppError, asyncHandler } from '@/shared/utils.js';
 
+/** The signed-in user, put on the request by the authentication in front of these routes. */
+function readUserId(req: express.Request): number {
+  return Number((req as express.Request & { user: { id: number | string } }).user.id);
+}
+
 type PreviewService = ReturnType<typeof createPreviewService>;
 
-/** Used by this module's composition root for the signed-in endpoint that creates preview links. */
+/** Used by this module's composition root for the signed-in endpoint that creates and revokes preview links. */
 export function createPreviewLinksRouter(service: PreviewService): express.Router {
   const router = express.Router();
   router.post('/', asyncHandler(async (req, res) => {
@@ -13,8 +18,12 @@ export function createPreviewLinksRouter(service: PreviewService): express.Route
     if (typeof projectId !== 'string' || !projectId || typeof filePath !== 'string' || !filePath) {
       throw new AppError('projectId and filePath are required', { code: 'INVALID_PREVIEW_REQUEST', statusCode: 400 });
     }
-    res.json(await service.create(projectId, filePath));
+    res.json(await service.create(readUserId(req), projectId, filePath));
   }));
+  router.delete('/:id', (req, res) => {
+    service.revoke(readUserId(req), req.params.id);
+    res.status(204).end();
+  });
   return router;
 }
 

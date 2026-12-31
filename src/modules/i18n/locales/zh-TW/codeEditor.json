@@ -36,5 +36,20 @@
   "unsavedChanges": {
     "confirmClose": "您有未儲存的變更。關閉此檔案並放棄這些變更？",
     "indicator": "未儲存的變更"
+  },
+  "htmlPreview": {
+    "reload": "重新載入",
+    "openInNewTab": "在新分頁開啟",
+    "copyLink": "複製連結（能存取本伺服器的人都可以開啟）",
+    "unsaved": "顯示的是已儲存的檔案，儲存後才能看到修改。",
+    "sharedFolder": "共用目錄：{{folder}}",
+    "revoke": "撤銷連結",
+    "confirmRevoke": "撤銷後，之前分享出去的該目錄連結都將無法開啟。",
+    "revoked": "連結已撤銷。",
+    "createLink": "產生新連結並預覽",
+    "revokeFailed": "撤銷連結失敗。",
+    "cancel": "取消",
+    "show": "預覽頁面",
+    "hide": "檢視原始碼"
   }
 }

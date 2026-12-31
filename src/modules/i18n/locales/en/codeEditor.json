@@ -47,5 +47,20 @@
   "unsavedChanges": {
     "confirmClose": "You have unsaved changes. Close this file and discard them?",
     "indicator": "Unsaved changes"
+  },
+  "htmlPreview": {
+    "reload": "Reload",
+    "openInNewTab": "Open in new tab",
+    "copyLink": "Copy link (anyone who can reach this server can open it)",
+    "unsaved": "Showing the saved file; save to see your changes.",
+    "sharedFolder": "Shared folder: {{folder}}",
+    "revoke": "Revoke link",
+    "confirmRevoke": "Everyone you gave a link to this folder will lose access.",
+    "revoked": "The link has been revoked.",
+    "createLink": "Create a new link and preview",
+    "revokeFailed": "Could not revoke the link.",
+    "cancel": "Cancel",
+    "show": "Preview page",
+    "hide": "Show source"
   }
 }

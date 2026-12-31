@@ -316,6 +316,7 @@ export const api = {
     get(`/api/file-tree/projects/${projectId}/file${query({ filePath })}`),
   // Address of an HTML file's preview page, which needs no auth header to open.
   createPreview: (projectId: string, filePath: string) => post('/api/previews', { projectId, filePath }),
+  revokePreview: (linkId: string) => del(`/api/previews/${encodeURIComponent(linkId)}`),
   // Raw bytes for a workspace file. The endpoint requires the auth header, so
   // media call sites fetch a blob through here instead of using a bare `src`.
   readFileBlob: (projectId: string, filePath: string, options: ApiRequestOptions = {}) =>
