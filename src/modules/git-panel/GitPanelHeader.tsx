@@ -1,8 +1,9 @@
-import { AlertCircle, Check, ChevronDown, Download, GitBranch, Plus, RefreshCw, RotateCcw, Search, Upload, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, CloudDownload, Download, GitBranch, Plus, RefreshCw, RotateCcw, Search, Upload, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ConfirmationRequest, GitRemoteStatus } from '@/shared/types';
+import { IconButton } from '@/shared/ui';
 import NewBranchModal from '@/modules/git-panel/modals/NewBranchModal';
 
 type GitPanelHeaderProps = {
@@ -139,18 +140,19 @@ export default function GitPanelHeader({
   return (
     <>
       {/* Branch row + action buttons */}
-      <div className={`flex items-center justify-between border-b border-border/60 ${isMobile ? 'px-3 py-2' : 'px-4 py-3'}`}>
+      <div className={`flex items-center justify-between ${isMobile ? 'flex-wrap py-0.5 pl-1' : 'border-b border-border/60 px-4 py-3'}`}>
         {/* Branch selector */}
-        <div className="relative min-w-0" ref={dropdownRef}>
+        <div className={`relative ${isMobile ? 'min-w-28 flex-1' : 'min-w-0'}`} ref={dropdownRef}>
           <button
             onClick={() => setShowBranchDropdown((prev) => !prev)}
             title={currentBranch}
-            className={`flex max-w-full items-center rounded-lg transition-colors hover:bg-accent ${isMobile ? 'space-x-1 px-2 py-1' : 'space-x-2 px-3 py-1.5'}`}
+            className={`flex max-w-full items-center rounded-lg transition-colors hover:bg-accent ${isMobile ? 'space-x-1.5 px-1.5 py-1' : 'space-x-2 px-3 py-1.5'}`}
           >
-            <GitBranch className={`shrink-0 text-muted-foreground ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
+            <GitBranch className={`shrink-0 text-muted-foreground ${isMobile ? 'h-3.5 w-3.5' : 'h-4 w-4'}`} />
             <span className="flex min-w-0 items-center gap-1">
-              <span className={`truncate font-medium ${isMobile ? 'text-xs' : 'text-sm'}`}>{currentBranch}</span>
-              {remoteStatus?.hasRemote && (
+              <span className={`truncate text-sm ${isMobile ? '' : 'font-medium'}`}>{currentBranch}</span>
+              {/* In the narrow layout the pull and push buttons already carry these counts, and the branch name needs the room. */}
+              {remoteStatus?.hasRemote && !isMobile && (
                 <span className="flex items-center gap-0.5 text-xs">
                   {aheadCount > 0 && (
                     <span className="text-green-600 dark:text-green-400" title={t('git:header.aheadTitle', { n: aheadCount })}>
@@ -230,79 +232,65 @@ export default function GitPanelHeader({
         </div>
 
         {/* Action buttons */}
-        <div className={`flex items-center ${isMobile ? 'gap-1' : 'gap-2'}`}>
-          {remoteStatus?.hasRemote && (
+        <div className={`flex items-center ${isMobile ? 'ml-auto shrink-0' : 'gap-1'}`}>
+          {remoteStatus?.hasRemote && (!remoteStatus.hasUpstream ? (
+            <IconButton
+              icon={Upload}
+              iconClassName={isPublishing ? 'animate-pulse' : undefined}
+              label={t('git:header.publishTitle', { branch: currentBranch, remote: remoteName })}
+              onClick={requestPublishConfirmation}
+              disabled={anyPending}
+            />
+          ) : (
             <>
-              {!remoteStatus.hasUpstream ? (
-                <button
-                  onClick={requestPublishConfirmation}
+              <IconButton
+                icon={CloudDownload}
+                iconClassName={isFetching ? 'animate-pulse' : undefined}
+                label={t('git:header.fetchTitle', { remote: remoteName })}
+                onClick={() => void onFetch()}
+                disabled={anyPending}
+              />
+              {behindCount > 0 && (
+                <IconButton
+                  icon={Download}
+                  iconClassName={isPulling ? 'animate-pulse' : undefined}
+                  label={t('git:header.pullTitle', { n: behindCount, remote: remoteName })}
+                  onClick={requestPullConfirmation}
                   disabled={anyPending}
-                  className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                  title={t('git:header.publishTitle', { branch: currentBranch, remote: remoteName })}
+                  className="w-auto gap-1 px-1.5 text-xs text-primary hover:text-primary"
                 >
-                  <Upload className={`h-3 w-3 ${isPublishing ? 'animate-pulse' : ''}`} />
-                  {!isMobile && <span>{isPublishing ? t('git:header.publishing') : t('git:header.publish')}</span>}
-                </button>
-              ) : (
-                <>
-                  {/* Fetch — always visible when remote exists */}
-                  <button
-                    onClick={() => void onFetch()}
-                    disabled={anyPending}
-                    className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                    title={t('git:header.fetchTitle', { remote: remoteName })}
-                  >
-                    <RefreshCw className={`h-3 w-3 ${isFetching ? 'animate-spin' : ''}`} />
-                    {!isMobile && <span>{isFetching ? t('git:header.fetching') : t('git:header.fetch')}</span>}
-                  </button>
-
-                  {behindCount > 0 && (
-                    <button
-                      onClick={requestPullConfirmation}
-                      disabled={anyPending}
-                      className="flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1 text-sm text-white transition-colors hover:bg-green-700 disabled:opacity-50"
-                      title={t('git:header.pullTitle', { n: behindCount, remote: remoteName })}
-                    >
-                      <Download className={`h-3 w-3 ${isPulling ? 'animate-pulse' : ''}`} />
-                      {!isMobile && <span>{isPulling ? t('git:header.pulling') : t('git:header.pullCount', { n: behindCount })}</span>}
-                    </button>
-                  )}
-
-                  {aheadCount > 0 && (
-                    <button
-                      onClick={requestPushConfirmation}
-                      disabled={anyPending}
-                      className="flex items-center gap-1 rounded-lg bg-orange-600 px-2.5 py-1 text-sm text-white transition-colors hover:bg-orange-700 disabled:opacity-50"
-                      title={t('git:header.pushTitle', { n: aheadCount, remote: remoteName })}
-                    >
-                      <Upload className={`h-3 w-3 ${isPushing ? 'animate-pulse' : ''}`} />
-                      {!isMobile && <span>{isPushing ? t('git:header.pushing') : t('git:header.pushCount', { n: aheadCount })}</span>}
-                    </button>
-                  )}
-                </>
+                  {behindCount}
+                </IconButton>
+              )}
+              {aheadCount > 0 && (
+                <IconButton
+                  icon={Upload}
+                  iconClassName={isPushing ? 'animate-pulse' : undefined}
+                  label={t('git:header.pushTitle', { n: aheadCount, remote: remoteName })}
+                  onClick={requestPushConfirmation}
+                  disabled={anyPending}
+                  className="w-auto gap-1 px-1.5 text-xs text-green-600 hover:text-green-600 dark:text-green-400"
+                >
+                  {aheadCount}
+                </IconButton>
               )}
             </>
-          )}
+          ))}
 
-          <button
+          <IconButton
+            icon={RotateCcw}
+            iconClassName={isRevertingLocalCommit ? 'animate-pulse' : undefined}
+            label={t('git:header.revertTitle')}
             onClick={requestRevertLocalCommitConfirmation}
             disabled={isRevertingLocalCommit}
-            className={`rounded-lg transition-colors hover:bg-accent disabled:opacity-50 ${isMobile ? 'p-1' : 'p-1.5'}`}
-            title={t('git:header.revertTitle')}
-          >
-            <RotateCcw
-              className={`text-muted-foreground ${isRevertingLocalCommit ? 'animate-pulse' : ''} ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`}
-            />
-          </button>
-
-          <button
+          />
+          <IconButton
+            icon={RefreshCw}
+            iconClassName={isLoading ? 'animate-spin' : undefined}
+            label={t('git:header.refreshTitle')}
             onClick={onRefresh}
             disabled={isLoading}
-            className={`rounded-lg transition-colors hover:bg-accent ${isMobile ? 'p-1' : 'p-1.5'}`}
-            title={t('git:header.refreshTitle')}
-          >
-            <RefreshCw className={`text-muted-foreground ${isLoading ? 'animate-spin' : ''} ${isMobile ? 'h-3 w-3' : 'h-4 w-4'}`} />
-          </button>
+          />
         </div>
       </div>
 

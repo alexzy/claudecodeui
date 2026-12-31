@@ -80,26 +80,26 @@ export default function CommitComposer({
       }`}
     >
       {isMobile && isCollapsed ? (
-        <div className="border-b border-border/60 px-4 py-2">
+        <div className="py-1">
           <button
             onClick={() => setIsCollapsed(false)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground transition-colors hover:bg-primary/90"
+            className="flex h-8 w-full items-center justify-center gap-2 rounded-lg border border-border px-2.5 text-sm text-foreground transition-colors hover:bg-accent"
           >
-            <GitCommit className="h-4 w-4" />
+            <GitCommit className="h-3.5 w-3.5" />
             <span>{t('git:composer.commitFiles', { count: selectedFileCount })}</span>
             <ChevronDown className="h-3 w-3" />
           </button>
         </div>
       ) : (
-        <div className="border-b border-border/60 px-4 py-3">
+        <div className={isMobile ? 'py-1.5 pl-1' : 'border-b border-border/60 px-4 py-3'}>
           {isMobile && (
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-foreground">{t('git:composer.title')}</span>
+              <span className="text-sm text-foreground">{t('git:composer.title')}</span>
               <button
                 onClick={() => setIsCollapsed(true)}
                 className="rounded-lg p-1 transition-colors hover:bg-accent"
               >
-                <ChevronDown className="h-4 w-4 rotate-180" />
+                <ChevronDown className="h-3.5 w-3.5 rotate-180 text-muted-foreground" />
               </button>
             </div>
           )}

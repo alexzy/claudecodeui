@@ -76,10 +76,10 @@ export default function CommitHistoryItem({
       <button
         type="button"
         aria-expanded={isExpanded}
-        className="flex w-full cursor-pointer items-start border-0 bg-transparent p-3 text-left transition-colors hover:bg-accent/50"
+        className="flex w-full cursor-pointer items-start border-0 bg-transparent px-2 py-2 text-left transition-colors hover:bg-accent/50"
         onClick={onToggle}
       >
-        <span className="mr-2 mt-1 rounded p-0.5 hover:bg-accent">
+        <span className="mr-1.5 mt-0.5 rounded p-0.5 text-muted-foreground hover:bg-accent">
           {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -92,14 +92,14 @@ export default function CommitHistoryItem({
                   ))}
                 </span>
               )}
-              <p className="truncate text-sm font-medium text-foreground">{commit.message}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="truncate text-sm text-foreground">{commit.message}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {commit.author}
                 {' \u2022 '}
                 {formatDate(commit.date, i18n.language)}
               </p>
             </div>
-            <span className="flex-shrink-0 font-mono text-sm text-muted-foreground/60">
+            <span className="flex-shrink-0 font-mono text-xs text-muted-foreground/60">
               {commit.hash.substring(0, 7)}
             </span>
           </div>

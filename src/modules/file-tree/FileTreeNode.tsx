@@ -110,7 +110,7 @@ export default function FileTreeNode({
 
   const nameClassName = cn(
     'text-[13px] leading-tight truncate',
-    isDirectory ? 'font-medium text-foreground' : 'text-foreground/90',
+    isDirectory ? 'text-foreground' : 'text-foreground/90',
   );
 
   // View mode only changes the row layout; selection, expansion, and recursion stay shared.

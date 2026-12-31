@@ -5,8 +5,7 @@ import { Archive, Folder, MessageSquare, Plus } from 'lucide-react';
 import { useAccountAccess } from '@/modules/auth';
 import type { ArchivedProjectListItem, Project } from '@/shared/types';
 import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
-import { ScrollArea } from '@/shared/ui';
-import SidebarIconButton from '@/modules/sidebar/SidebarIconButton';
+import { IconButton, ScrollArea } from '@/shared/ui';
 import SidebarProjectNode from '@/modules/sidebar/SidebarProjectNode';
 import SidebarProjectsState from '@/modules/sidebar/SidebarProjectsState';
 import SidebarSearchInput from '@/modules/sidebar/SidebarSearchInput';
@@ -128,8 +127,8 @@ export default function SidebarDesktopTree({
             )}
             actions={(
               <>
-                <SidebarIconButton icon={Archive} label={archiveLabel} isPressed={showsArchive} onClick={() => setShowsArchive(!showsArchive)} />
-                {isAdmin && <SidebarIconButton icon={Plus} label={t('tooltips.createProject')} onClick={onCreateProject} />}
+                <IconButton icon={Archive} label={archiveLabel} isPressed={showsArchive} onClick={() => setShowsArchive(!showsArchive)} />
+                {isAdmin && <IconButton icon={Plus} label={t('tooltips.createProject')} onClick={onCreateProject} />}
               </>
             )}
           />

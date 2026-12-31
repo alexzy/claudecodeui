@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Activity, Archive, CheckSquare } from 'lucide-react';
 
+import { IconButton } from '@/shared/ui';
 import type { ArchivedSessionListItem, ConversationSelectHandler, Project, SidebarProjectListProps } from '@/shared/types';
 import { useConversationSearch } from '@/modules/sidebar/hooks/useConversationSearch';
 import SidebarArchivedSessions from '@/modules/sidebar/SidebarArchivedSessions';
-import SidebarIconButton from '@/modules/sidebar/SidebarIconButton';
 import SidebarProjectSessions from '@/modules/sidebar/SidebarProjectSessions';
 import SidebarSearchInput from '@/modules/sidebar/SidebarSearchInput';
 import SidebarSearchResults from '@/modules/sidebar/SidebarSearchResults';
@@ -84,21 +84,21 @@ export default function SidebarProjectChats({
         clearLabel={t('tooltips.clearSearch')}
         actions={(
           <>
-            <SidebarIconButton
+            <IconButton
               icon={Activity}
               label={t('search.runningTooltip', 'Running sessions')}
               isPressed={filter === 'running'}
               badge={allSessions.filter(({ id }) => activeSessions.has(id)).length}
               onClick={() => toggleFilter('running')}
             />
-            <SidebarIconButton
+            <IconButton
               icon={Archive}
               label={t('projectTree.archivedSessions', { defaultValue: 'Archived sessions' })}
               isPressed={filter === 'archived'}
               onClick={() => toggleFilter('archived')}
             />
             {!isProjectArchived && (
-              <SidebarIconButton
+              <IconButton
                 icon={CheckSquare}
                 label={t('sessions.select')}
                 isPressed={selectedSessionIds !== null}

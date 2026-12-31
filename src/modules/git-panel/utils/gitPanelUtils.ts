@@ -17,6 +17,14 @@ const FILE_STATUS_BADGE_CLASSES: Record<FileStatusCode, string> = {
   U: 'bg-muted text-muted-foreground border-border',
 };
 
+const FILE_STATUS_TEXT_CLASSES: Record<FileStatusCode, string> = {
+  M: 'text-yellow-700 dark:text-yellow-300',
+  A: 'text-green-700 dark:text-green-300',
+  D: 'text-red-700 dark:text-red-300',
+  R: 'text-blue-700 dark:text-blue-300',
+  U: 'text-muted-foreground',
+};
+
 export function getAllChangedFiles(gitStatus: GitStatusResponse | null): string[] {
   if (!gitStatus) {
     return [];
@@ -39,6 +47,11 @@ export function getStatusLabelKey(status: FileStatusCode): string {
 
 export function getStatusBadgeClass(status: FileStatusCode): string {
   return FILE_STATUS_BADGE_CLASSES[status] || FILE_STATUS_BADGE_CLASSES.U;
+}
+
+/** Used by the changes and compare rows in the sidebar, where a boxed badge on every row would outweigh the file names. */
+export function getStatusTextClass(status: FileStatusCode): string {
+  return FILE_STATUS_TEXT_CLASSES[status] || FILE_STATUS_TEXT_CLASSES.U;
 }
 
 // Preferred compare bases, in order: the usual integration branches locally,

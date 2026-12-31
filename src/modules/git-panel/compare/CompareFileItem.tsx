@@ -2,7 +2,7 @@ import { AlertCircle, ChevronRight, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { GitBranchDiffFile } from '@/shared/types';
-import { getStatusBadgeClass, getStatusLabelKey } from '@/modules/git-panel/utils/gitPanelUtils';
+import { getStatusBadgeClass, getStatusLabelKey, getStatusTextClass } from '@/modules/git-panel/utils/gitPanelUtils';
 import GitDiffViewer from '@/modules/git-panel/GitDiffViewer';
 
 type CompareFileItemProps = {
@@ -40,15 +40,15 @@ export default function CompareFileItem({
   const isRenameOnly = file.status === 'R' && diff === '';
 
   return (
-    <div className="border-b border-border last:border-0">
-      <div className={`flex items-center transition-colors hover:bg-accent/50 ${isMobile ? 'px-2 py-1.5' : 'px-3 py-2'}`}>
+    <div className={isMobile ? undefined : 'border-b border-border last:border-0'}>
+      <div className={`flex items-center transition-colors hover:bg-accent/50 ${isMobile ? 'rounded-md px-2 py-1' : 'px-3 py-2'}`}>
         <div className="flex min-w-0 flex-1 items-center">
           <button
             onClick={(event) => {
               event.stopPropagation();
               onToggleExpanded(file);
             }}
-            className={`cursor-pointer rounded p-0.5 hover:bg-accent ${isMobile ? 'mr-1' : 'mr-2'}`}
+            className={`cursor-pointer rounded p-0.5 text-muted-foreground hover:bg-accent ${isMobile ? 'mr-1' : 'mr-2'}`}
             title={isExpanded ? t('git:item.collapseDiff') : t('git:item.expandDiff')}
             aria-expanded={isExpanded}
           >
@@ -56,7 +56,7 @@ export default function CompareFileItem({
           </button>
 
           <span
-            className={`flex min-w-0 flex-1 flex-col ${isMobile ? 'text-xs' : 'text-sm'} cursor-pointer hover:text-primary hover:underline`}
+            className={`flex min-w-0 flex-1 flex-col ${isMobile ? 'text-[13px]' : 'text-sm'} cursor-pointer hover:text-primary hover:underline`}
             onClick={(event) => {
               event.stopPropagation();
               onOpenFile(file.path);
@@ -70,7 +70,7 @@ export default function CompareFileItem({
           </span>
 
           <span
-            className={`ml-2 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${badgeClass}`}
+            className={`ml-2 inline-flex h-5 w-5 shrink-0 items-center justify-center ${isMobile ? `text-xs ${getStatusTextClass(file.status)}` : `rounded border text-[10px] font-bold ${badgeClass}`}`}
             title={statusLabel}
           >
             {file.status}

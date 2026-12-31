@@ -95,8 +95,8 @@ export default function CompareView({
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2">
-        <label htmlFor="compare-base-branch" className="shrink-0 text-xs font-medium text-muted-foreground">
+      <div className="flex items-center gap-1.5 px-2 py-1">
+        <label htmlFor="compare-base-branch" className="shrink-0 text-xs text-muted-foreground">
           {t('git:compare.baseLabel')}
         </label>
         <select
@@ -104,7 +104,7 @@ export default function CompareView({
           value={base}
           disabled={!hasBases}
           onChange={(event) => handleBaseChange(event.target.value)}
-          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-2 py-1 text-sm text-foreground focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+          className="min-w-0 flex-1 h-7 rounded-md border border-border bg-background px-2 py-0 text-xs text-foreground focus:border-primary/30 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
         >
           {!hasBases && <option value="">{t('git:compare.noBranches')}</option>}
           {localBranches.length > 0 && (
@@ -130,16 +130,16 @@ export default function CompareView({
           type="button"
           onClick={refresh}
           disabled={!base || isLoading}
-          className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           title={t('git:compare.refresh')}
         >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {base && !error && !showSpinner && (
-        <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
-          <span className="truncate font-semibold uppercase tracking-wide">
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-muted-foreground">
+          <span className="truncate">
             {/* Ref names are case-sensitive, so the base keeps its own casing. */}
             <Trans
               i18nKey="git:compare.summary"

@@ -54,14 +54,14 @@ function WorktreeRow({ worktree, isMobile, isBusy, onOpen, onMerge, onRemove }: 
 
   return (
     <div
-      className={`group flex items-center gap-3 border-b border-border/40 px-4 transition-colors hover:bg-accent/40 ${
-        isMobile ? 'py-2.5' : 'py-3'
-      } ${worktree.isCurrent ? 'bg-primary/5' : ''}`}
+      className={`group flex items-center transition-colors hover:bg-accent/40 ${
+        isMobile ? 'gap-2 rounded-md px-2 py-1.5' : 'gap-3 border-b border-border/40 px-4 py-3'
+      } ${worktree.isCurrent ? (isMobile ? 'bg-accent/60' : 'bg-primary/5') : ''}`}
     >
       {/* Worktree icon — house for the main checkout, fork for linked worktrees */}
-      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+      <div className={`flex shrink-0 items-center justify-center rounded-md ${isMobile ? 'border-0 !bg-transparent' : 'h-7 w-7 border'} ${
         worktree.isCurrent
-          ? 'border-primary/30 bg-primary/10 text-primary'
+          ? `border-primary/30 bg-primary/10 ${isMobile ? 'text-foreground' : 'text-primary'}`
           : 'border-border bg-muted/50 text-muted-foreground'
       }`}>
         {worktree.isMain ? <Home className="h-3.5 w-3.5" /> : <GitFork className="h-3.5 w-3.5" />}
@@ -70,28 +70,28 @@ function WorktreeRow({ worktree, isMobile, isBusy, onOpen, onMerge, onRemove }: 
       {/* Name + status line */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
-          <span className={`truncate text-sm font-medium ${worktree.isCurrent ? 'text-foreground' : 'text-foreground/80'}`}>
+          <span className={`truncate text-sm ${isMobile ? '' : 'font-medium'} ${worktree.isCurrent ? 'text-foreground' : 'text-foreground/80'}`}>
             {branchLabel}
           </span>
           {worktree.isCurrent && (
-            <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {t('git:worktrees.current')}
             </span>
           )}
           {worktree.isMain && (
-            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {t('git:worktrees.mainWorktree')}
             </span>
           )}
           {worktree.isLocked && (
-            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {t('git:worktrees.locked')}
             </span>
           )}
         </div>
 
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          <span className="shrink-0 font-mono">{shortWorktreePath(worktree.path)}</span>
+          <span className="min-w-0 truncate font-mono">{shortWorktreePath(worktree.path)}</span>
           {worktree.ahead > 0 && (
             <span className="shrink-0 text-green-600 dark:text-green-400">↑{worktree.ahead}</span>
           )}
@@ -118,7 +118,7 @@ function WorktreeRow({ worktree, isMobile, isBusy, onOpen, onMerge, onRemove }: 
         {isBusy ? (
           <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : worktree.isCurrent ? (
-          <Check className="h-4 w-4 text-primary" />
+          <Check className="h-3.5 w-3.5 text-muted-foreground" />
         ) : (
           <>
             {isAdmin && <button
@@ -206,8 +206,8 @@ export default function WorktreesView({
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Header row: count + create button */}
-      <div className="flex items-center justify-between border-b border-border/40 px-4 py-2.5">
-        <span className="text-sm text-muted-foreground">
+      <div className="flex items-center justify-between gap-1 border-b border-border/40 py-1 pl-2">
+        <span className="min-w-0 truncate text-xs text-muted-foreground">
           {linkedWorktreeCount === 0
             ? t('git:worktrees.noWorktrees')
             : t('git:worktrees.count', { count: linkedWorktreeCount })}
@@ -224,7 +224,7 @@ export default function WorktreesView({
           <button
             onClick={() => setShowNewWorktreeModal(true)}
             disabled={!worktreeData}
-            className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('git:worktrees.newWorktree')}
@@ -264,7 +264,7 @@ export default function WorktreesView({
         {/* Explainer under the list while only the main worktree exists */}
         {linkedWorktreeCount === 0 && (
           <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-            <GitFork className="h-10 w-10 text-muted-foreground opacity-30" />
+            <GitFork className="h-7 w-7 text-muted-foreground opacity-30" />
             <div>
               <p className="text-sm font-medium text-foreground/80">{t('git:worktrees.explainerTitle')}</p>
               <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
@@ -275,7 +275,7 @@ export default function WorktreesView({
             <button
               onClick={() => setShowNewWorktreeModal(true)}
               disabled={!worktreeData}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border px-3 text-sm text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               {t('git:worktrees.createFirst')}

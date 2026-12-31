@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Check, ChevronRight, Copy, Edit3, Folder, GitBranch, MessageSquare, RotateCcw, Star, Terminal, Trash2, X } from 'lucide-react';
 
 import { useAccountAccess } from '@/modules/auth';
+import { IconButton } from '@/shared/ui';
 import type { ArchivedSessionListItem, ConversationSelectHandler, Project, SidebarProjectListProps } from '@/shared/types';
 import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
 import { cn, copyTextToClipboard } from '@/shared/utils';
-import SidebarIconButton from '@/modules/sidebar/SidebarIconButton';
 import SidebarProjectChats from '@/modules/sidebar/SidebarProjectChats';
 import SidebarSectionRow from '@/modules/sidebar/SidebarSectionRow';
 import SidebarWorkspacePane from '@/modules/sidebar/SidebarWorkspacePane';
@@ -128,8 +128,8 @@ export default function SidebarProjectNode({
                 }}
                 className="h-6 min-w-0 flex-1 rounded border border-border bg-background px-1.5 text-sm text-foreground"
               />
-              <SidebarIconButton icon={Check} label={t('tooltips.save')} onClick={() => listProps.onSaveProjectName(projectId, rename.draft)} />
-              <SidebarIconButton icon={X} label={t('tooltips.cancel')} onClick={listProps.onCancelEditingProject} />
+              <IconButton icon={Check} label={t('tooltips.save')} onClick={() => listProps.onSaveProjectName(projectId, rename.draft)} />
+              <IconButton icon={X} label={t('tooltips.cancel')} onClick={listProps.onCancelEditingProject} />
             </>
           ) : (
             <>
@@ -146,7 +146,7 @@ export default function SidebarProjectNode({
                 )}
               </button>
               {!isAdmin ? null : isArchived ? (
-                <SidebarIconButton
+                <IconButton
                   icon={RotateCcw}
                   label={t('archived.restoreProject', 'Restore workspace')}
                   onClick={() => onRestoreProject(projectId)}
@@ -154,8 +154,8 @@ export default function SidebarProjectNode({
               ) : (
                 // Take no room until the row is pointed at, so names are cut as late as possible.
                 <span className="hidden shrink-0 focus-within:flex group-hover:flex [@media(hover:none)]:flex">
-                  <SidebarIconButton icon={Edit3} label={t('tooltips.renameProject')} onClick={() => listProps.onStartEditingProject(project)} className="w-6" />
-                  <SidebarIconButton icon={Trash2} label={t('tooltips.deleteProject')} onClick={() => listProps.onDeleteProject(project)} className="w-6 text-red-600 hover:text-red-600 dark:text-red-400" />
+                  <IconButton icon={Edit3} label={t('tooltips.renameProject')} onClick={() => listProps.onStartEditingProject(project)} className="w-6" />
+                  <IconButton icon={Trash2} label={t('tooltips.deleteProject')} onClick={() => listProps.onDeleteProject(project)} className="w-6 text-red-600 hover:text-red-600 dark:text-red-400" />
                 </span>
               )}
             </>
@@ -189,7 +189,7 @@ export default function SidebarProjectNode({
               {hasCopied ? <Check className="h-3 w-3 shrink-0 text-green-600" /> : <Copy className="h-3 w-3 shrink-0 opacity-60" />}
             </button>
             {allowShell && (
-              <SidebarIconButton icon={Terminal} label={terminalLabel} isPressed={isTerminalHere} onClick={handleTerminalClick} />
+              <IconButton icon={Terminal} label={terminalLabel} isPressed={isTerminalHere} onClick={handleTerminalClick} />
             )}
           </div>
 

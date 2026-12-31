@@ -495,6 +495,7 @@
   .dark textarea::placeholder {
     color: rgb(75 85 99) !important; /* gray-600 - darker gray */
     opacity: 1 !important;
+    -webkit-text-fill-color: rgb(75 85 99) !important;
   }
   
   /* More specific selector for chat input textarea */

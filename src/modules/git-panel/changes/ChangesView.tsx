@@ -164,6 +164,8 @@ export default function ChangesView({
     [changedFiles, selectedFiles],
   );
 
+  const sectionClassName = `flex items-center justify-between py-1.5 ${isMobile ? 'px-2' : 'border-b border-border/60 bg-muted/30 px-3'}`;
+
   return (
     <>
       <CommitComposer
@@ -217,8 +219,8 @@ export default function ChangesView({
         ) : (
           <div className={isMobile ? 'pb-4' : ''}>
             {/* STAGED section */}
-            <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-3 py-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className={sectionClassName}>
+              <span className={isMobile ? 'text-xs text-muted-foreground' : 'text-xs font-semibold uppercase tracking-wide text-muted-foreground'}>
                 {t('git:changes.stagedCount', { n: selectedFiles.size })}
               </span>
               {selectedFiles.size > 0 && (
@@ -235,7 +237,7 @@ export default function ChangesView({
               )}
             </div>
             {selectedFiles.size === 0 ? (
-              <div className="px-3 py-2 text-xs italic text-muted-foreground">{t('git:changes.noStagedFiles')}</div>
+              <div className="px-2 pb-2 text-xs text-muted-foreground/70">{t('git:changes.noStagedFiles')}</div>
             ) : (
               <FileChangeList
                 gitStatus={gitStatus}
@@ -254,8 +256,8 @@ export default function ChangesView({
             )}
 
             {/* CHANGES section */}
-            <div className="flex items-center justify-between border-b border-border/60 bg-muted/30 px-3 py-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <div className={sectionClassName}>
+              <span className={isMobile ? 'text-xs text-muted-foreground' : 'text-xs font-semibold uppercase tracking-wide text-muted-foreground'}>
                 {t('git:changes.changesCount', { n: unstagedFiles.size })}
               </span>
               {unstagedFiles.size > 0 && (
@@ -272,7 +274,7 @@ export default function ChangesView({
               )}
             </div>
             {unstagedFiles.size === 0 ? (
-              <div className="px-3 py-2 text-xs italic text-muted-foreground">{t('git:changes.allStaged')}</div>
+              <div className="px-2 pb-2 text-xs text-muted-foreground/70">{t('git:changes.allStaged')}</div>
             ) : (
               <FileChangeList
                 gitStatus={gitStatus}

@@ -38,14 +38,14 @@ function BranchRow({ name, isCurrent, isRemote, aheadCount, behindCount, isMobil
   const { t } = useTranslation();
   return (
     <div
-      className={`group flex items-center gap-3 border-b border-border/40 px-4 transition-colors hover:bg-accent/40 ${
-        isMobile ? 'py-2.5' : 'py-3'
-      } ${isCurrent ? 'bg-primary/5' : ''}`}
+      className={`group flex items-center transition-colors hover:bg-accent/40 ${
+        isMobile ? 'gap-2 rounded-md px-2 py-1.5' : 'gap-3 border-b border-border/40 px-4 py-3'
+      } ${isCurrent ? (isMobile ? 'bg-accent/60' : 'bg-primary/5') : ''}`}
     >
       {/* Branch icon */}
-      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+      <div className={`flex shrink-0 items-center justify-center rounded-md ${isMobile ? 'border-0 !bg-transparent' : 'h-7 w-7 border'} ${
         isCurrent
-          ? 'border-primary/30 bg-primary/10 text-primary'
+          ? `border-primary/30 bg-primary/10 ${isMobile ? 'text-foreground' : 'text-primary'}`
           : isRemote
           ? 'border-border bg-muted text-muted-foreground'
           : 'border-border bg-muted/50 text-muted-foreground'
@@ -56,16 +56,16 @@ function BranchRow({ name, isCurrent, isRemote, aheadCount, behindCount, isMobil
       {/* Name + pills */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
-          <span className={`truncate text-sm font-medium ${isCurrent ? 'text-foreground' : 'text-foreground/80'}`}>
+          <span className={`truncate text-sm ${isMobile ? '' : 'font-medium'} ${isCurrent ? 'text-foreground' : 'text-foreground/80'}`}>
             {name}
           </span>
           {isCurrent && (
-            <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-semibold text-primary">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {t('git:branches.current')}
             </span>
           )}
           {isRemote && !isCurrent && (
-            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs text-muted-foreground">
               {t('git:branches.remoteBadge')}
             </span>
           )}
@@ -86,7 +86,7 @@ function BranchRow({ name, isCurrent, isRemote, aheadCount, behindCount, isMobil
       {/* Actions */}
       <div className={`flex shrink-0 items-center gap-1 ${isCurrent ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
         {isCurrent ? (
-          <Check className="h-4 w-4 text-primary" />
+          <Check className="h-3.5 w-3.5 text-muted-foreground" />
         ) : !isRemote ? (
           <>
             <button
@@ -116,9 +116,9 @@ function BranchRow({ name, isCurrent, isRemote, aheadCount, behindCount, isMobil
 
 function SectionHeader({ label, count }: { label: string; count: number }) {
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between bg-background/95 px-4 py-2 backdrop-blur-sm">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{count}</span>
+    <div className="sticky top-0 z-10 flex items-center justify-between bg-background/95 px-2 py-1.5 backdrop-blur-sm">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{count}</span>
     </div>
   );
 }
@@ -191,15 +191,15 @@ export default function BranchesView({
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Create branch button */}
-      <div className="flex items-center justify-between border-b border-border/40 px-4 py-2.5">
-        <span className="text-sm text-muted-foreground">
+      <div className="flex items-center justify-between gap-1 border-b border-border/40 py-1 pl-2">
+        <span className="min-w-0 truncate text-xs text-muted-foreground">
           {remoteBranches.length > 0
             ? t('git:branches.summaryLocalRemote', { local: localBranches.length, remote: remoteBranches.length })
             : t('git:branches.summaryLocal', { n: localBranches.length })}
         </span>
         <button
           onClick={() => setShowNewBranchModal(true)}
-          className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
+          className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('git:branches.newBranch')}
@@ -207,7 +207,7 @@ export default function BranchesView({
       </div>
 
       {/* Branch search */}
-      <div className="flex items-center gap-2 border-b border-border/40 px-4 py-2">
+      <div className="flex items-center gap-2 border-b border-border/40 px-2 py-1.5">
         <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <input
           type="text"
