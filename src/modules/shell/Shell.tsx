@@ -34,6 +34,8 @@ type ShellProps = {
   minimal?: boolean;
   autoConnect?: boolean;
   isActive?: boolean;
+  /** Shows the slim header of a docked terminal instead of the full one. */
+  dock?: { title: string; closeLabel: string; onClose: () => void } | null;
 };
 
 /** Exported through the shell barrel: the standalone-shell module renders it as a full-page terminal and the task-master module embeds it in its setup modal to run TaskMaster's init command. */
@@ -46,6 +48,7 @@ export default function Shell({
   minimal = false,
   autoConnect = false,
   isActive = true,
+  dock = null,
 }: ShellProps) {
   const { t } = useTranslation('chat');
   const [isRestarting, setIsRestarting] = useState(false);
@@ -298,6 +301,7 @@ export default function Shell({
   return (
     <div className="flex h-full w-full flex-col bg-card">
       <ShellHeader
+        dock={dock}
         isConnected={isConnected}
         isInitialized={isInitialized}
         isRestarting={isRestarting}

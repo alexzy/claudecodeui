@@ -25,7 +25,10 @@
     "tasks": "任务",
     "browser": "浏览器",
     "computer": "计算机",
-    "views": "工作区视图"
+    "views": "工作区视图",
+    "terminal": "命令行",
+    "rendered": "已渲染",
+    "raw": "原始"
   },
   "status": {
     "loading": "加载中...",
@@ -315,7 +318,8 @@
     "unknownError": "未知错误",
     "refreshNow": "正在刷新窗口...",
     "refreshIn_one": "窗口将在 {{count}} 秒后刷新。如果更新未生效，请重启运行环境。",
-    "refreshIn_other": "窗口将在 {{count}} 秒后刷新。如果更新未生效，请重启运行环境。"
+    "refreshIn_other": "窗口将在 {{count}} 秒后刷新。如果更新未生效，请重启运行环境。",
+    "customBuild": "当前是定制版。在这里更新会切换回官方原版，因此已停用；需要升级时，请把新版本合并到定制分支后重新构建。"
   },
   "commandPalette": {
     "title": "命令面板",

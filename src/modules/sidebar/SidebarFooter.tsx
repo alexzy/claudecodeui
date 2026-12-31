@@ -135,7 +135,7 @@ export default function SidebarFooter({
       </div>
 
       {/* Desktop settings */}
-      <div className="hidden px-2 py-1.5 md:block">
+      <div className="hidden px-2 pb-1.5 md:block">
         <button
           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
           onClick={onShowSettings}

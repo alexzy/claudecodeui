@@ -360,7 +360,6 @@
   },
   "git": {
     "title": "Git設定",
-    "description": "コミット用のGit IDを設定します。この設定は git config --global で適用されます",
     "name": {
       "label": "Git名前",
       "help": "コミットに使用する名前"

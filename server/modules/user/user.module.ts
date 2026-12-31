@@ -58,12 +58,7 @@ const userService = createUserService({
     deleteDraft: (userId, scope) => sessionDraftsDb.deleteDraft(userId, scope),
   },
   readSystemGitConfig,
-  applyGlobalGitConfig: async (gitName, gitEmail) => {
-    await runGit(['config', '--global', 'user.name', gitName]);
-    await runGit(['config', '--global', 'user.email', gitEmail]);
-  },
   logInfo: (message) => console.log(message),
-  logError: (message, error) => console.error(message, error),
 });
 
 /** User router assembled for the authenticated server mount. */

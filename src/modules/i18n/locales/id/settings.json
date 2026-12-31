@@ -348,7 +348,6 @@
   },
   "git": {
     "title": "Konfigurasi Git",
-    "description": "Konfigurasikan identitas Git untuk commit. Pengaturan ini akan diterapkan secara global melalui git config --global",
     "name": {
       "label": "Nama Git",
       "help": "Nama untuk commit Git"

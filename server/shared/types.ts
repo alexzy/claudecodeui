@@ -1941,3 +1941,14 @@ export type CliApplication = {
 export type SandboxCommandService = {
   execute(argumentsList: string[]): Promise<number>;
 };
+
+/** A Git repository found in a project, as `GET /api/git/repositories` lists it; produced by the Git module. */
+export type GitRepositorySummary = {
+  /** Relative to the project, with forward slashes; empty for the project folder itself. */
+  path: string;
+  /** The short commit when no branch is checked out. */
+  branch: string | null;
+  /** The identity Git would commit with there, conditional includes applied. */
+  userName: string | null;
+  userEmail: string | null;
+};

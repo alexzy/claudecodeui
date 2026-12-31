@@ -245,5 +245,11 @@
     "explainerTitle": "并行处理多个分支",
     "explainerDescription": "工作树会在独立文件夹中检出一个分支，因此您可以同时运行多个聊天会话，并在结果就绪时将其合并回来。",
     "createFirst": "创建您的第一个工作树"
+  },
+  "repositories": {
+    "label": "仓库",
+    "loading": "正在查找仓库...",
+    "identity": "提交时使用的身份",
+    "noIdentity": "未设置提交身份"
   }
 }

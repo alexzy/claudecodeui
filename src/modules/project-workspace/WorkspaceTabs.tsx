@@ -13,6 +13,7 @@ type WorkspaceTabsProps = {
   setActiveTab: Dispatch<SetStateAction<AppTab>>;
   shouldShowTasksTab: boolean;
   shouldShowBrowserTab: boolean;
+  isMobile: boolean;
 };
 
 type BuiltInTab = {
@@ -39,6 +40,13 @@ const BASE_TABS: BuiltInTab[] = [
   { kind: 'builtin', id: 'git',   labelKey: 'tabs.git',   icon: GitBranch },
 ];
 
+// Two views of the same agent session. Files and source control are in the
+// desktop sidebar, so only these are left of the base tabs.
+const DESKTOP_BASE_TABS: BuiltInTab[] = [
+  { kind: 'builtin', id: 'chat', labelKey: 'tabs.rendered', icon: MessageSquare },
+  { kind: 'builtin', id: 'shell', labelKey: 'tabs.raw', icon: Terminal },
+];
+
 const BROWSER_TAB: BuiltInTab = {
   kind: 'builtin',
   id: 'browser',
@@ -59,12 +67,13 @@ export default function WorkspaceTabs({
   setActiveTab,
   shouldShowTasksTab,
   shouldShowBrowserTab,
+  isMobile,
 }: WorkspaceTabsProps) {
   const { t, i18n } = useTranslation(['common', 'settings']);
   const { plugins } = usePlugins();
 
   const builtInTabs: BuiltInTab[] = [
-    ...BASE_TABS,
+    ...(isMobile ? BASE_TABS : DESKTOP_BASE_TABS),
     ...(shouldShowBrowserTab ? [BROWSER_TAB] : []),
     ...(shouldShowTasksTab ? [TASKS_TAB] : []),
   ];

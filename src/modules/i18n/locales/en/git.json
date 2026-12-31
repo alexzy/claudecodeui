@@ -245,5 +245,11 @@
     "explainerTitle": "Work on branches in parallel",
     "explainerDescription": "A worktree checks out a branch in its own folder, so you can run separate chat sessions side by side and merge the results back when they're ready.",
     "createFirst": "Create your first worktree"
+  },
+  "repositories": {
+    "label": "Repository",
+    "loading": "Finding repositories...",
+    "identity": "Commits are made as",
+    "noIdentity": "No commit identity set"
   }
 }

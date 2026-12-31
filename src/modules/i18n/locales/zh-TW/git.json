@@ -245,5 +245,11 @@
     "explainerTitle": "並行處理多個分支",
     "explainerDescription": "工作樹會在獨立資料夾中檢出一個分支，因此您可以同時執行多個聊天工作階段，並在結果就緒時將其合併回來。",
     "createFirst": "建立您的第一個工作樹"
+  },
+  "repositories": {
+    "label": "儲存庫",
+    "loading": "正在尋找儲存庫...",
+    "identity": "提交時使用的身分",
+    "noIdentity": "未設定提交身分"
   }
 }

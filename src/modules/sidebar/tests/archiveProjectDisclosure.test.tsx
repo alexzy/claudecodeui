@@ -24,7 +24,7 @@ test('archive disclosures hide only their own sessions and keep workspace restor
   const onRestoreArchivedSession = vi.fn();
   const props: SidebarProps = {
     isPWA: false,
-    isMobile: false,
+    isMobile: true,
     isLoading: false,
     projects: [],
     sortedProjects: [],
@@ -56,6 +56,8 @@ test('archive disclosures hide only their own sessions and keep workspace restor
       lastActivity: null,
       isProjectArchived: false,
     }],
+    allArchivedProjects: [],
+    allArchivedSessions: [],
     archivedSessionsCount: 3,
     isArchivedSessionsLoading: false,
     recentConversations: [],

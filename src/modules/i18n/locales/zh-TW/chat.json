@@ -94,7 +94,10 @@
   },
   "plan": {
     "viewPlan": "📋 查看實作計畫",
-    "title": "實作計畫"
+    "title": "實作計畫",
+    "revisePlaceholder": "計畫需要怎麼改？",
+    "sendRevise": "傳送意見",
+    "cancelRevise": "返回"
   },
   "usageLimit": {
     "resetAt": "Claude 使用限制已達到。您的限制將在 **{{time}} {{timezone}}** - {{date}} 重置"

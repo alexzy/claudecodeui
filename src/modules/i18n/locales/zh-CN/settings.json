@@ -357,7 +357,7 @@
   },
   "git": {
     "title": "Git 配置",
-    "description": "配置您的 git 提交身份。这些设置将通过 git config --global 全局应用",
+    "description": "您在 CloudCLI 中的 git 身份。不会修改全局 Git 配置：提交使用 Git 为各仓库确定的身份，显示在 Git 面板中。",
     "name": {
       "label": "Git 名称",
       "help": "您的 git 提交名称"

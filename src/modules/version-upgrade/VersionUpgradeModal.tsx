@@ -30,9 +30,9 @@ export function VersionUpgradeModal({
     const { t } = useTranslation('common');
     const upgradeCommand = installMode === 'npm'
         ? t('versionUpdate.npmUpgradeCommand')
-        : IS_PLATFORM
-            ? 'npm run update:platform'
-            : 'git checkout main && git pull && npm install';
+        : 'npm run update:platform';
+    // Runs from the customised source, which the stock update would switch away from.
+    const isCustomBuild = installMode === 'git' && !IS_PLATFORM;
     const [isUpdating, setIsUpdating] = useState(false);
     const [updateOutput, setUpdateOutput] = useState('');
     const [updateError, setUpdateError] = useState('');
@@ -229,7 +229,10 @@ export function VersionUpgradeModal({
                 )}
 
                 {/* Upgrade Instructions */}
-                {!isUpdating && !updateOutput && (
+                {isCustomBuild && (
+                    <p className="text-sm text-gray-600 dark:text-gray-400">{t('versionUpdate.customBuild')}</p>
+                )}
+                {!isCustomBuild && !isUpdating && !updateOutput && (
                     <div className="space-y-3">
                         <h3 className="text-sm font-medium text-gray-900 dark:text-white">{t('versionUpdate.manualUpgrade')}</h3>
                         <div className="rounded-lg border bg-gray-100 p-3 dark:bg-gray-800">
@@ -251,7 +254,7 @@ export function VersionUpgradeModal({
                     >
                         {updateOutput ? t('versionUpdate.buttons.close') : t('versionUpdate.buttons.later')}
                     </button>
-                    {!updateOutput && (
+                    {!isCustomBuild && !updateOutput && (
                         <>
                             <button
                                 onClick={() => copyTextToClipboard(upgradeCommand)}

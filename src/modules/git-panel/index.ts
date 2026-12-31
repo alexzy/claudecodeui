@@ -1,1 +1,1 @@
-export { default as GitPanel } from '@/modules/git-panel/GitPanel';
+export { default as GitRepositories } from '@/modules/git-panel/GitRepositories';

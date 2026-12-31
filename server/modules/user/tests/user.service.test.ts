@@ -28,9 +28,7 @@ function createDependencies(overrides: Partial<UserDependencies> = {}): UserDepe
     },
     drafts: noDrafts,
     readSystemGitConfig: async () => ({ git_name: null, git_email: null }),
-    applyGlobalGitConfig: async () => undefined,
     logInfo: () => undefined,
-    logError: () => undefined,
     ...overrides,
   };
 }
@@ -53,7 +51,7 @@ test('getGitConfig imports system configuration when the repository is empty', a
   assert.deepEqual(updates, [[7, 'Alice', 'alice@example.com']]);
 });
 
-test('updateGitConfig persists valid input and invokes the Git adapter', async () => {
+test('updateGitConfig persists valid input', async () => {
   const operations: string[] = [];
   const service = createUserService(createDependencies({
     users: {
@@ -62,15 +60,11 @@ test('updateGitConfig persists valid input and invokes the Git adapter', async (
       completeOnboarding: () => undefined,
       hasCompletedOnboarding: () => false,
     },
-    applyGlobalGitConfig: async (name, email) => {
-      operations.push(`git:${name}:${email}`);
-    },
   }));
 
   await service.updateGitConfig(1, 'Alice', 'alice@example.com');
   assert.deepEqual(operations, [
     'persist:Alice:alice@example.com',
-    'git:Alice:alice@example.com',
   ]);
 });
 

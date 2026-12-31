@@ -176,9 +176,20 @@ export default function FileTreeNode({
     </button>
   );
 
+  // What the narrower layouts leave out of the row is still one hover away.
+  const details = viewMode === 'detailed'
+    ? undefined
+    : [
+      item.name,
+      item.type === 'file' ? formatFileSize(item.size) : null,
+      item.modified ? new Date(item.modified).toLocaleString() : null,
+      item.permissionsRwx,
+    ].filter(Boolean).join('\n');
+
   const rowContent = (
     <div
       className={rowClassName}
+      title={details}
       style={{ paddingLeft: `${level * 16 + 4}px` }}
       onClick={() => onItemClick(item)}
       onDragOver={onItemDragOver ? (event) => onItemDragOver(event, dragTargetPath) : undefined}

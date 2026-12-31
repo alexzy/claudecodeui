@@ -349,7 +349,6 @@
   },
   "git": {
     "title": "תצורת Git",
-    "description": "הגדרת זהות ה-git עבור commits. ההגדרות יחולו גלובלית דרך git config --global",
     "name": {
       "label": "שם ב-Git",
       "help": "השם שיופיע ב-commits"

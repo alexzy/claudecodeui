@@ -8,7 +8,7 @@ import test from 'node:test';
 
 import express, { type NextFunction, type Request, type Response } from 'express';
 
-import { closeConnection, initializeDatabase, sessionsDb } from '@/modules/database/index.js';
+import { closeConnection, initializeDatabase, projectsDb, sessionsDb } from '@/modules/database/index.js';
 import providerRouter from '@/modules/providers/provider.routes.js';
 import { providerRegistry } from '@/modules/providers/provider.registry.js';
 import type { IProvider } from '@/shared/interfaces.js';
@@ -164,6 +164,23 @@ test('conversation search streams title matches before transcript results', asyn
     assert.equal(titlePayload.titleResults[0]?.sessionId, 'title-only-session');
     assert.equal(titlePayload.titleResults[0]?.sessionTitle, 'Release planning notes');
     assert.equal(titlePayload.titleResults[0]?.provider, 'codex');
+
+    // Limited to a project, neither titles nor contents of another one come back.
+    const searchIn = async (projectId: string) => (await fetch(
+      `${baseUrl}/api/providers/search/sessions?q=release%20planning&projectId=${projectId}`,
+    )).text();
+    const { project: otherProject } = projectsDb.createProjectPath(path.join(workspacePath, 'other'), null);
+    const ownProject = projectsDb.getProjectPath(workspacePath);
+    assert.ok(otherProject && ownProject);
+
+    const ownStream = await searchIn(ownProject.project_id);
+    assert.match(ownStream, /title-only-session/);
+    assert.match(ownStream, /event: result/);
+    for (const projectId of [otherProject.project_id, 'no-such-project']) {
+      const otherStream = await searchIn(projectId);
+      assert.doesNotMatch(otherStream, /title-only-session|event: result/);
+      assert.match(otherStream, /event: done/);
+    }
   });
 });
 

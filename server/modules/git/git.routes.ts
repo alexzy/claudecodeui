@@ -4,16 +4,18 @@ import path from 'path';
 import express from 'express';
 
 import type { ProviderRunFunction } from '@/shared/types.js';
-import { AppError, getGitErrorDetails } from '@/shared/utils.js';
+import { AppError, asyncHandler, getGitErrorDetails } from '@/shared/utils.js';
 
 // cross-spawn: drop-in spawn with Windows .cmd/PATHEXT resolution.
 import { parseGitLogWithStats, parseGitStatusOutput } from './git-parsing.service.js';
 import { deleteLocalBranch } from './git-branch.service.js';
+import { listRepositories } from './git-repositories.service.js';
 import { getBranchDiffForFile, listBranchDiffFiles } from './git-branch-diff.service.js';
 
 type GitRouterDependencies = {
   fileSystem: typeof import('node:fs/promises');
   spawnProcess: typeof import('cross-spawn').default;
+  /** Accepts `<project id>/<path>` too, for a repository in a subfolder of the project. */
   resolveProjectPathById(projectId: string): string | null;
   queryClaude: ProviderRunFunction;
   queryCursor: ProviderRunFunction;
@@ -324,6 +326,15 @@ async function resolveRepositoryFilePath(projectPath, filePath) {
     repositoryRelativeFilePath: candidateFilePaths[0],
   };
 }
+
+// Lists the project's own repository and those in its subfolders.
+router.get('/repositories', asyncHandler(async (req, res) => {
+  const { project } = req.query;
+  if (typeof project !== 'string' || !project) {
+    throw new AppError('Project id is required', { code: 'PROJECT_ID_REQUIRED', statusCode: 400 });
+  }
+  res.json({ repositories: await listRepositories(await getActualProjectPath(project)) });
+}));
 
 // Get Git status for a project; parsing is isolated in git-parsing.service.ts.
 router.get('/status', async (req, res) => {

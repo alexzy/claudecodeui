@@ -21,8 +21,8 @@ type EditorSidebarProps = {
   fillSpace?: boolean;
 };
 
-// Minimum width for the left content (file tree, chat, etc.)
-const MIN_LEFT_CONTENT_WIDTH = 200;
+// Minimum width for the left content (chat with its header and view tabs)
+const MIN_LEFT_CONTENT_WIDTH = 340;
 // Minimum width for the editor sidebar
 const MIN_EDITOR_WIDTH = 280;
 

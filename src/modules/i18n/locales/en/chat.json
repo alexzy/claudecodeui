@@ -135,7 +135,10 @@
   },
   "plan": {
     "viewPlan": "📋 View implementation plan",
-    "title": "Implementation Plan"
+    "title": "Implementation Plan",
+    "revisePlaceholder": "What should change in the plan?",
+    "sendRevise": "Send feedback",
+    "cancelRevise": "Back"
   },
   "usageLimit": {
     "resetAt": "Claude usage limit reached. Your limit will reset at **{{time}} {{timezone}}** - {{date}}"

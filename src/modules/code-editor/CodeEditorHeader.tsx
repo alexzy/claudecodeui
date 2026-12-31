@@ -15,7 +15,8 @@ type CodeEditorHeaderProps = {
   saveSuccess: boolean;
   hasUnsavedChanges: boolean;
   onToggleMarkdownPreview: () => void;
-  onOpenHtmlPreview: () => void;
+  htmlPreview: boolean;
+  onToggleHtmlPreview: () => void;
   onOpenSettings: () => void;
   onDownload: () => void;
   onSave: () => void;
@@ -28,6 +29,7 @@ type CodeEditorHeaderProps = {
     editMarkdown: string;
     previewMarkdown: string;
     previewHtml: string;
+    editHtml: string;
     settings: string;
     download: string;
     save: string;
@@ -52,7 +54,8 @@ export default function CodeEditorHeader({
   saveSuccess,
   hasUnsavedChanges,
   onToggleMarkdownPreview,
-  onOpenHtmlPreview,
+  htmlPreview,
+  onToggleHtmlPreview,
   onOpenSettings,
   onDownload,
   onSave,
@@ -142,11 +145,11 @@ export default function CodeEditorHeader({
         {isHtmlPreviewFile && (
           <button
             type="button"
-            onClick={onOpenHtmlPreview}
+            onClick={onToggleHtmlPreview}
             className="flex items-center justify-center rounded-md p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-            title={labels.previewHtml}
+            title={htmlPreview ? labels.editHtml : labels.previewHtml}
           >
-            <Eye className="h-4 w-4" />
+            {htmlPreview ? <Code2 className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         )}
 

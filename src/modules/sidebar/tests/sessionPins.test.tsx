@@ -46,7 +46,7 @@ const actions: SessionRowActions = {
   onSaveEditingSession: noop, onArchiveSession: noop, onDeleteSession: noop,
 };
 const listProps: SidebarProjectListProps = {
-  ...actions, projects: PROJECTS, filteredProjects: PROJECTS, selectedProject: null, selectedSession: null,
+  ...actions, projects: PROJECTS, filteredProjects: PROJECTS, selectedProject: PROJECTS[0], selectedSession: null,
   isLoading: false, loadingProgress: null, isProjectExpanded: () => true,
   initialSessionsLoaded: new Set(['project-1']), currentTime: NOW, deletingProjects: new Set(),
   tasksEnabled: false, mcpServerStatus: {}, getProjectSessions: (project) => (project.sessions ?? []).map((session) => ({ ...session, __provider: session.__provider ?? 'codex' })),
@@ -57,8 +57,9 @@ const listProps: SidebarProjectListProps = {
   onToggleSessionSelected: noop, onCancelSessionSelection: noop, onDeleteSelectedSessions: noop, t,
 };
 const contentProps = (mode: 'projects' | 'conversations'): ComponentProps<typeof SidebarContent> => ({
-  isPWA: false, isMobile: false, isLoading: false, projects: PROJECTS, sortedProjects: PROJECTS, runningSessionsCount: 0,
-  archivedProjects: [], archivedSessions: [], archivedSessionsCount: 0, isArchivedSessionsLoading: false,
+  // Conversations as the mobile sidebar shows it: a mode of its own.
+  isPWA: false, isMobile: mode === 'conversations', isLoading: false, projects: PROJECTS, sortedProjects: PROJECTS, runningSessionsCount: 0,
+  archivedProjects: [], archivedSessions: [], allArchivedProjects: [], allArchivedSessions: [], archivedSessionsCount: 0, isArchivedSessionsLoading: false,
   recentConversations: [A, B], recentConversationsTotal: 2, recentConversationsHasMore: false,
   isRecentConversationsLoading: false, isLoadingMoreRecentConversations: false, recentConversationsError: false,
   hasRecentConversationsSettled: true,
@@ -95,7 +96,7 @@ test('the new-session button of Conversations goes by the order of the Projects 
     projects: [PROJECTS[0], starred],
     sortedProjects: [starred, PROJECTS[0]],
     recentConversations: [],
-    projectListProps: { ...listProps, onNewSession: (project: Project) => started.push(project.displayName) },
+    projectListProps: { ...listProps, selectedProject: null, onNewSession: (project: Project) => started.push(project.displayName) },
   };
   render(<SessionPinsProvider projects={EMPTY_PROJECTS}><SidebarContent {...props} /></SessionPinsProvider>);
 
@@ -151,6 +152,7 @@ test('project pins remain scoped to their owner and include older pages without 
   const more = vi.fn();
   const props = contentProps('projects');
   props.projects = projects;
+  props.sortedProjects = projects;
   props.projectListProps = { ...listProps, projects, filteredProjects: projects,
     initialSessionsLoaded: new Set(['project-1', 'project-2']), onLoadMoreSessions: more };
   render(<SessionPinsProvider projects={projects}><SidebarContent {...props} /></SessionPinsProvider>);
@@ -180,6 +182,7 @@ test.each([false, true])('pinning any family member preserves its tree and marks
     return response(savedPins);
   });
   const props = contentProps('projects');
+  props.sortedProjects = projects;
   props.projectListProps = { ...listProps, projects, filteredProjects: projects };
   render(<SessionPinsProvider projects={projects}><SidebarContent {...props} /></SessionPinsProvider>);
   const tree = screen.getByTestId('project-session-tree');
@@ -235,6 +238,7 @@ test('an off-page pinned ancestor keeps its own parent and paginated descendants
   mocks.load.mockResolvedValue(response([B]));
   const props = contentProps('projects');
   const more = vi.fn();
+  props.sortedProjects = projects;
   props.projectListProps = { ...listProps, projects, filteredProjects: projects, onLoadMoreSessions: more };
   render(<SessionPinsProvider projects={projects}><SidebarContent {...props} /></SessionPinsProvider>);
   await waitFor(() => assert.ok(screen.queryByRole('button', { name: 'Unpin session: Title b' })));
@@ -263,7 +267,7 @@ test('renaming a pinned project row opens one editor in its project', async () =
   const pinned = screen.getByTestId('project-session-tree');
   fireEvent.click(within(pinned).getByRole('button', { name: 'Session options for Title a' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename session' }));
-  assert.equal(screen.getAllByRole('textbox').length, 1);
+  assert.equal(within(pinned).getAllByRole('textbox').length, 1);
   assert.ok(within(pinned).getByRole('textbox'));
 });
 
@@ -271,6 +275,7 @@ test('mobile project pin is reachable directly and does not select the session',
   mocks.compact = true;
   const select = vi.fn();
   const props = contentProps('projects');
+  props.isMobile = true;
   props.projectListProps = { ...listProps, onSessionSelect: select };
   mocks.load.mockResolvedValue(response([]));
   mocks.save.mockResolvedValue(response([B]));
@@ -430,6 +435,8 @@ test('Running does not reinsert ended off-page pins or include them in bulk sele
     sessionMeta: { total: 1, hasMore: false } }];
   const select = vi.fn();
   const props = contentProps('projects');
+  // A mode of the mobile sidebar; on desktop each project has a filter for it.
+  props.isMobile = true;
   props.searchMode = 'running';
   props.projectListProps = { ...listProps, filteredProjects: runningProjects,
     activeSessions: new Set(['a']), backgroundSessionIds: new Set(['a']),
@@ -456,6 +463,7 @@ test('an off-page pinned child supplies ancestry without a loaded descendant and
   ] };
   mocks.load.mockResolvedValue(response([child]));
   const props = contentProps('projects');
+  props.sortedProjects = projects;
   props.projectListProps = { ...listProps, projects, filteredProjects: projects };
   render(<SessionPinsProvider projects={projects}><SidebarContent {...props} /></SessionPinsProvider>);
   await waitFor(() => assert.ok(screen.queryByRole('button', { name: 'Unpin session: Title b' })));

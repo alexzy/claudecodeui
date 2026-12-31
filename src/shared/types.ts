@@ -79,6 +79,26 @@ export type ProviderModelActions = {
 
 //----------------- PROJECTS AND SESSIONS ------------
 
+/** The parts a project unfolds into in the desktop sidebar: its chats, its files and its source control. */
+export type SidebarView = 'chat' | 'files' | 'git';
+
+/** Asks the desktop sidebar to show one view of a project, coming from a chat link, the command palette or a stored tab. */
+export type SidebarRequest = {
+  projectId: string;
+  view: SidebarView;
+  /** With the files view: the folder to unfold in the tree. */
+  directory?: DirectoryRevealRequest;
+};
+
+/** Opens a session picked from a list that spans pages or projects; a search hit also says which message matched. `projectId` is null when the server could not resolve the project. */
+export type ConversationSelectHandler = (
+  projectId: string | null,
+  sessionId: string,
+  provider: string,
+  messageTimestamp?: string | null,
+  messageSnippet?: string | null,
+) => void;
+
 /** Identifies the workspace pane the user is looking at; plugin panes are namespaced by plugin id. */
 export type AppTab = 'chat' | 'files' | 'shell' | 'git' | 'tasks' | 'browser' | `plugin:${string}`;
 
@@ -1094,7 +1114,7 @@ type FileTreeItemType = 'file' | 'directory';
 //----------------- GIT PANEL ------------
 
 /** The old/new text of a single edit, handed to the code editor so it can open a file focused on that change. */
-type FileDiffInfo = {
+export type FileDiffInfo = {
   old_string: string;
   new_string: string;
 };
@@ -1102,6 +1122,16 @@ type FileDiffInfo = {
 /** Callback the git panel calls to open a file in the code editor, optionally focused on one edit. */
 export type FileOpenHandler = (filePath: string, diffInfo?: FileDiffInfo) => void;
 
+
+/** A Git repository found in a project: where it is, what is checked out and whose name its commits get. */
+export type GitRepositorySummary = {
+  /** Relative to the project; empty for the project folder itself. */
+  path: string;
+  /** The short commit when no branch is checked out, null before the first commit of a detached one. */
+  branch: string | null;
+  userName: string | null;
+  userEmail: string | null;
+};
 
 /** Which tab the git panel is showing (changes, compare, history, branches or worktrees), driving both the tab bar and which data its controller loads. */
 export type GitPanelView = 'changes' | 'compare' | 'history' | 'branches' | 'worktrees';

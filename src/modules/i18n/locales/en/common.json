@@ -25,7 +25,10 @@
     "tasks": "Tasks",
     "browser": "Browser",
     "computer": "Computer",
-    "views": "Workspace views"
+    "views": "Workspace views",
+    "terminal": "Terminal",
+    "rendered": "Rendered",
+    "raw": "Raw"
   },
   "status": {
     "loading": "Loading...",
@@ -315,7 +318,8 @@
     "unknownError": "Unknown error",
     "refreshNow": "Refreshing the window now...",
     "refreshIn_one": "This will refresh the window in {{count}} second. If the update doesn't apply, RESTART the environment.",
-    "refreshIn_other": "This will refresh the window in {{count}} seconds. If the update doesn't apply, RESTART the environment."
+    "refreshIn_other": "This will refresh the window in {{count}} seconds. If the update doesn't apply, RESTART the environment.",
+    "customBuild": "This is a customised build. Updating here would replace it with the original, so update it by merging the new version into the custom branch and rebuilding."
   },
   "commandPalette": {
     "title": "Command palette",

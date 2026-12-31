@@ -140,7 +140,8 @@
     "matches_one": "{{count}} 個符合",
     "matches_other": "{{count}} 個符合",
     "projectsScanned_one": "{{count}} 個專案已掃描",
-    "projectsScanned_other": "{{count}} 個專案已掃描"
+    "projectsScanned_other": "{{count}} 個專案已掃描",
+    "projectSessionsPlaceholder": "搜尋工作階段..."
   },
   "deleteConfirmation": {
     "deleteProject": "移除專案",
@@ -163,5 +164,17 @@
     "archiveSessions_other": "封存 {{count}} 個工作階段",
     "archiveSessionsNotice_one": "封存會將所選工作階段移出使用中清單，但保留其歷史記錄。",
     "archiveSessionsNotice_other": "封存會將所選工作階段移出使用中清單，但保留其歷史記錄。"
+  },
+  "projectTree": {
+    "needsAttention": "有工作階段等待你處理",
+    "running": "有工作階段正在執行",
+    "background": "有背景工作正在執行",
+    "archivedProjects": "已封存專案",
+    "noArchivedProjects": "沒有已封存的專案",
+    "archivedSessions": "已封存的工作階段",
+    "copyPath": "點擊複製",
+    "collapse": "收合專案",
+    "expand": "展開專案",
+    "noArchivedSessions": "本專案沒有已封存的工作階段"
   }
 }

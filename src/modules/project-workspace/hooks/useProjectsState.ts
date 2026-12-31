@@ -384,6 +384,16 @@ const isValidTab = (tab: string): tab is AppTab => {
   return VALID_TABS.has(tab) || tab.startsWith('plugin:');
 };
 
+const LAST_PROJECT_STORAGE_KEY = 'last-project-id';
+
+const readLastProjectId = (): string | null => {
+  try {
+    return localStorage.getItem(LAST_PROJECT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 const readPersistedTab = (): AppTab => {
   try {
     const stored = localStorage.getItem('activeTab');
@@ -736,12 +746,27 @@ export function useProjectsState({
     void hydrateProjectTaskMaster(selectedProject.projectId);
   }, [hydrateProjectTaskMaster, selectedProject?.projectId]);
 
-  // Auto-select the project when there is only one, so the user lands on the new session page
   useEffect(() => {
-    if (!isLoadingProjects && projects.length === 1 && !selectedProject && !sessionId) {
-      setSelectedProject(projects[0]);
+    if (!selectedProject?.projectId) return;
+    try {
+      localStorage.setItem(LAST_PROJECT_STORAGE_KEY, selectedProject.projectId);
+    } catch {
+      // The project is still selected when storage is unavailable.
     }
-  }, [isLoadingProjects, projects, selectedProject, sessionId]);
+  }, [selectedProject?.projectId]);
+
+  // Land on the new session page of a project rather than on nothing. On desktop
+  // the sidebar only ever shows one project, so there is always one: the last
+  // used, else the first. On mobile, where the list is the way in, only a sole
+  // project is picked.
+  useEffect(() => {
+    if (isLoadingProjects || selectedProject || sessionId || projects.length === 0) return;
+    if (projects.length > 1 && isMobile) return;
+    const lastProjectId = readLastProjectId();
+    setSelectedProject(projects.find(({ projectId }) => projectId === lastProjectId) ?? projects[0]);
+    // The raw CLI starts a process, which opening the page must not do by itself.
+    setActiveTab((tab) => (tab === 'shell' ? 'chat' : tab));
+  }, [isLoadingProjects, isMobile, projects, selectedProject, sessionId]);
 
   // Realtime sidebar updates. The backend pushes per-session deltas
   // (`session_upserted`) instead of full project snapshots, so each event is
@@ -1051,6 +1076,10 @@ export function useProjectsState({
     (project: Project) => {
       setSelectedProject(project);
       setSelectedSession(null);
+      // Otherwise merely changing project would start its CLI in the raw view.
+      if (selectedProjectRef.current?.projectId !== project.projectId) {
+        setActiveTab((tab) => (tab === 'shell' ? 'chat' : tab));
+      }
       navigate('/');
 
       if (isMobile) {

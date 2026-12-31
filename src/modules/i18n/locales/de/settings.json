@@ -305,7 +305,6 @@
   },
   "git": {
     "title": "Git-Konfiguration",
-    "description": "Konfiguriere deine Git-Identität für Commits. Diese Einstellungen werden global über git config --global angewendet",
     "name": {
       "label": "Git-Name",
       "help": "Dein Name für Git-Commits"

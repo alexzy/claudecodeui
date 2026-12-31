@@ -7,6 +7,7 @@ import {
   SessionProtectionProvider,
   useSessionProtectionActions,
 } from '@/shared/context/SessionProtectionContext';
+import { WorkspaceLayoutProvider } from '@/shared/context/WorkspaceLayoutContext';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
 import { useDeviceSettings } from '@/shared/hooks/useDeviceSettings';
 import { useVisualViewportKeyboardOffset } from '@/modules/project-workspace/hooks/useVisualViewportKeyboardOffset';
@@ -19,7 +20,9 @@ export default function ProjectWorkspaceRoute() {
   return (
     <SessionProtectionProvider>
       <PaletteOpsProvider>
-        <MemoizedProjectWorkspaceRouteContent />
+        <WorkspaceLayoutProvider>
+          <MemoizedProjectWorkspaceRouteContent />
+        </WorkspaceLayoutProvider>
       </PaletteOpsProvider>
     </SessionProtectionProvider>
   );

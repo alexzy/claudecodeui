@@ -17,6 +17,8 @@ type SidebarProjectSessionsProps = {
   project: Project;
   isExpanded: boolean;
   includeOffPagePins?: boolean;
+  /** Where "New session" goes: above the list, as a row after the last session, or nowhere. Only the first brings its own Select button; the others are used under a search row that has one. */
+  newSessionPlacement?: 'top' | 'last' | 'none';
   sessions: SessionWithProvider[];
   selectedSession: ProjectSession | null;
   initialSessionsLoaded: boolean;
@@ -72,6 +74,7 @@ export default function SidebarProjectSessions({
   project,
   isExpanded,
   includeOffPagePins = true,
+  newSessionPlacement = 'top',
   sessions,
   selectedSession,
   initialSessionsLoaded,
@@ -199,7 +202,7 @@ export default function SidebarProjectSessions({
 
   return (
     <div className="ml-1.5 space-y-1 border-l border-border/70 pl-1.5">
-      {isCompact ? (
+      {newSessionPlacement !== 'top' ? null : isCompact ? (
         <div className="px-3 pb-1 pt-1">
           <button
             className="flex h-8 w-full items-center justify-center gap-2 rounded-md bg-primary text-xs font-medium text-primary-foreground transition-all duration-150 hover:bg-primary/90 active:scale-[0.98]"
@@ -224,7 +227,7 @@ export default function SidebarProjectSessions({
         </Button>
       )}
 
-      {(isSelecting || (initialSessionsLoaded && selectableSessionIds.length > 0)) && (
+      {(isSelecting || (newSessionPlacement === 'top' && initialSessionsLoaded && selectableSessionIds.length > 0)) && (
         <div className={cn('space-y-1', isCompact && 'px-3')}>
           {isSelecting ? (
             <>
@@ -396,6 +399,22 @@ export default function SidebarProjectSessions({
             </Button>
           )}
         </>
+      )}
+
+      {/* Boxed like a session row and lined up with them; a long list keeps it in reach at the bottom. */}
+      {newSessionPlacement === 'last' && (
+        <div className="sticky bottom-8 !mt-0 bg-background py-0.5 pl-4">
+          <Button
+            variant="ghost"
+            className="h-10 w-full justify-start gap-2 rounded-md border border-dashed border-border bg-card p-2 text-left text-sm font-normal text-muted-foreground hover:text-foreground"
+            onClick={() => onNewSession(project)}
+          >
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+              <Plus className="h-3.5 w-3.5" />
+            </span>
+            {t('sessions.newSession')}
+          </Button>
+        </div>
       )}
     </div>
   );

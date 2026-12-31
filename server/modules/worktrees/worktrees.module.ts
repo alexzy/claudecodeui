@@ -1,6 +1,7 @@
 import { access } from 'node:fs/promises';
 
 import { projectsDb } from '@/modules/database/index.js';
+import { resolveRepositoryPath } from '@/modules/git/index.js';
 import {
   createProject,
   deleteOrArchiveProject,
@@ -76,7 +77,7 @@ const open: WorktreeServices['open'] = (input) => openWorktreeAsProject(input, {
  */
 const worktreeServices: WorktreeServices = {
   resolveProjectPath(projectId) {
-    const projectPath = worktreeProjects.getProjectPathById(projectId);
+    const projectPath = resolveRepositoryPath(projectId, worktreeProjects.getProjectPathById);
     if (!projectPath) {
       throw new AppError(`Unable to resolve project path for "${projectId}"`, {
         code: 'PROJECT_NOT_FOUND',

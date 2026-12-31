@@ -11,7 +11,7 @@ function createDependencies(
   return {
     appRoot: '/app/cloudcli',
     homeDirectory: '/home/cloudcli',
-    installMode: 'git',
+    installMode: 'npm',
     isPlatform: false,
     environment: { TEST_ENVIRONMENT: 'true' },
     runShellCommand: async () => ({ exitCode: 0, output: 'updated', errorOutput: '' }),
@@ -21,28 +21,18 @@ function createDependencies(
   };
 }
 
-test('git installations update from the application root', async () => {
-  const calls: unknown[][] = [];
-  const dependencies = createDependencies({
-    runShellCommand: async (command, workingDirectory, environment) => {
-      calls.push([command, workingDirectory, environment]);
-      return { exitCode: 0, output: 'git update complete', errorOutput: '' };
+test('source installations refuse to update and leave the customised branch alone', async () => {
+  let hasRun = false;
+  const result = await createSystemUpdateService(createDependencies({
+    installMode: 'git',
+    runShellCommand: async () => {
+      hasRun = true;
+      return { exitCode: 0, output: '', errorOutput: '' };
     },
-  });
-  const service = createSystemUpdateService(dependencies);
+  })).updateSystem();
 
-  const result = await service.updateSystem();
-
-  assert.deepEqual(calls, [[
-    'git checkout main && git pull && npm install',
-    '/app/cloudcli',
-    dependencies.environment,
-  ]]);
-  assert.deepEqual(result, {
-    success: true,
-    output: 'git update complete',
-    message: 'Update completed. Please restart the server to apply changes.',
-  });
+  assert.equal(result.success, false);
+  assert.equal(hasRun, false);
 });
 
 test('global npm installations update from the user home directory', async () => {

@@ -37,7 +37,7 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
   const [mounted, setMounted] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const otherInputRef = useRef<HTMLInputElement>(null);
+  const otherInputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     requestAnimationFrame(() => setMounted(true));
@@ -128,10 +128,14 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
     onDecision(request.requestId, { allow: true, updatedInput: { ...input, answers: {} } });
   }, [onDecision, request.requestId, input, answersAsLabelLists]);
 
-  // Keyboard handler for number keys and navigation
+  // Number keys pick options. Nothing on the keyboard advances, submits or skips:
+  // an answer cannot be taken back, so only the buttons send one.
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    // Don't capture keys when typing in the "Other" input
-    if (e.target instanceof HTMLInputElement) return;
+    // Claimed so it does not reach the shortcut that stops the run either.
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      return;
+    }
 
     const q = questions[currentStep];
     if (!q) return;
@@ -150,25 +154,8 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
     if (e.key === '0' && q.custom !== false) {
       e.preventDefault();
       toggleOther(currentStep, multi);
-      return;
     }
-
-    // Enter to advance / submit
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const isLast = currentStep === questions.length - 1;
-      if (isLast) handleSubmit();
-      else setCurrentStep(s => s + 1);
-      return;
-    }
-
-    // Escape to skip
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      handleSkip();
-      return;
-    }
-  }, [currentStep, questions, toggleOption, toggleOther, handleSubmit, handleSkip]);
+  }, [currentStep, questions, toggleOption, toggleOther]);
 
   if (questions.length === 0) return null;
 
@@ -346,31 +333,19 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
               </button>
             )}
 
-            {/* Other text input — inline */}
+            {/* Other text — several lines, Enter only breaks the line */}
             {q.custom !== false && isOtherOn && (
               <div className="pl-[30px] pr-0.5">
-                <div className="relative">
-                  <input
-                    ref={otherInputRef}
-                    type="text"
-                    value={otherTexts.get(currentStep) || ''}
-                    onChange={(e) => setOtherText(currentStep, e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (isLast) handleSubmit();
-                        else setCurrentStep(s => s + 1);
-                      }
-                      // Prevent container keydown from firing
-                      e.stopPropagation();
-                    }}
-                    placeholder={t('chat:misc.typeAnswer')}
-                    className="w-full rounded-lg border-0 bg-gray-50 px-3 py-1.5 text-[13px] text-gray-900 outline-none ring-1 ring-gray-200 transition-shadow duration-200 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-400 dark:bg-gray-900/60 dark:text-gray-100 dark:ring-gray-700 dark:placeholder:text-gray-600 dark:focus:ring-blue-500"
-                  />
-                  <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-gray-200 bg-gray-100 px-1 py-0.5 font-mono text-[9px] text-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-600">
-                    Enter
-                  </kbd>
-                </div>
+                <textarea
+                  ref={otherInputRef}
+                  rows={3}
+                  value={otherTexts.get(currentStep) || ''}
+                  onChange={(e) => setOtherText(currentStep, e.target.value)}
+                  // Digits typed here are text, not a choice of option.
+                  onKeyDown={(e) => e.stopPropagation()}
+                  placeholder={t('chat:misc.typeAnswer')}
+                  className="block w-full resize-y rounded-lg border-0 bg-gray-50 px-3 py-1.5 text-[13px] text-gray-900 outline-none ring-1 ring-gray-200 transition-shadow duration-200 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-400 dark:bg-gray-900/60 dark:text-gray-100 dark:ring-gray-700 dark:placeholder:text-gray-600 dark:focus:ring-blue-500"
+                />
               </div>
             )}
           </div>
@@ -386,7 +361,6 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
             {answersAsLabelLists
               ? t('chat:agentPrompts.dismiss', { defaultValue: 'Dismiss' })
               : isSingle ? t('chat:misc.skipOne') : t('chat:misc.skipAll')}
-            <span className="ml-1 text-[9px] text-gray-300 dark:text-gray-600">Esc</span>
           </button>
 
           <div className="flex items-center gap-1.5">
@@ -411,7 +385,6 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-all duration-200 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none dark:from-blue-500 dark:to-blue-600"
               >
                 Submit
-                <span className="ml-0.5 font-mono text-[9px] opacity-70">Enter</span>
               </button>
             ) : (
               <button
@@ -420,7 +393,6 @@ export const AskUserQuestionPanel: React.FC<PermissionPanelProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-all duration-200 hover:shadow-md dark:from-blue-500 dark:to-blue-600"
               >
                 Next
-                <span className="ml-0.5 font-mono text-[9px] opacity-70">Enter</span>
               </button>
             )}
           </div>

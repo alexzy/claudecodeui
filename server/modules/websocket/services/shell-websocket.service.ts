@@ -6,6 +6,7 @@ import pty, { type IPty } from 'node-pty';
 import { WebSocket, type RawData } from 'ws';
 
 import { resolveCodexCommandLine } from '@/modules/providers/index.js';
+import type { AuthenticatedWebSocketUser } from '@/shared/types.js';
 import { parseIncomingJsonObject, stripAnsiSequences } from '@/shared/utils.js';
 
 type ShellIncomingMessage = {
@@ -128,6 +129,8 @@ type ShellWebSocketDependencies = {
   spawnPty?: typeof pty.spawn;
   /** Program and arguments that start Codex; tests replace the real resolver. */
   resolveCodexCommandLine?: () => string[] | null;
+  /** Whether this account may open a terminal in this folder; everyone may when omitted. */
+  canOpenShell?: (user: AuthenticatedWebSocketUser | undefined, projectPath: string) => boolean;
 };
 
 /**
@@ -584,7 +587,8 @@ function scheduleDetachedPtyCleanup(
  */
 export function handleShellConnection(
   ws: WebSocket,
-  dependencies: ShellWebSocketDependencies
+  dependencies: ShellWebSocketDependencies,
+  user?: AuthenticatedWebSocketUser,
 ): void {
   console.log('[INFO] Shell websocket connected');
 
@@ -613,6 +617,14 @@ export function handleShellConnection(
           (!!initialCommand && !hasSession) ||
           provider === 'plain-shell';
 
+        // Checked before the lookup below, so a refused account can neither start
+        // a process nor attach to one that is already running.
+        if (dependencies.canOpenShell && !dependencies.canOpenShell(user, path.resolve(projectPath))) {
+          ws.send(JSON.stringify({ type: 'error', message: 'Terminal access denied' }));
+          ws.close(1008, 'Terminal access denied');
+          return;
+        }
+
         urlDetectionBuffer = '';
         announcedAuthUrls.clear();
 
@@ -622,8 +634,12 @@ export function handleShellConnection(
             initialCommand.includes('cursor-agent login') ||
             initialCommand.includes('auth login'));
 
-        const commandSuffix =
-          isPlainShell && initialCommand
+        // A bare terminal has no session id either, so without its own suffix it
+        // would attach to the project's new-agent-session pty.
+        const isInteractiveShell = isPlainShell && !initialCommand;
+        const commandSuffix = isInteractiveShell
+          ? '_terminal'
+          : isPlainShell
             ? `_cmd_${Buffer.from(initialCommand).toString('base64').slice(0, 16)}`
             : '';
         ptySessionKey = `${projectPath}_${sessionId ?? 'default'}${commandSuffix}`;
@@ -696,11 +712,17 @@ export function handleShellConnection(
         const resumeSessionId = resolveResumeSessionId(data, dependencies);
         const claudeColorScheme = claudeFollowsAppTheme ? colorScheme : null;
         const shell = os.platform() === 'win32' ? 'powershell.exe' : 'bash';
-        const shellArgs =
-          os.platform() === 'win32' ? ['-Command', shellCommand] : ['-c', shellCommand];
+        // `bash -c ''` would exit at once; without arguments it is interactive.
+        const shellArgs = isInteractiveShell
+          ? []
+          : os.platform() === 'win32' ? ['-Command', shellCommand] : ['-c', shellCommand];
         const termCols = readNumber(data.cols, 80);
         const termRows = readNumber(data.rows, 24);
         const prioritizedPath = prioritizeUserNpmGlobalBin(process.env);
+
+        // JWT_SECRET signs every login token; nothing run in a terminal needs it.
+        // Dropped by key: node-pty would pass `undefined` on as a string.
+        const { JWT_SECRET: _jwtSecret, ...inheritedEnv } = process.env;
 
         shellProcess = (dependencies.spawnPty ?? pty.spawn)(shell, shellArgs, {
           name: 'xterm-256color',
@@ -708,7 +730,7 @@ export function handleShellConnection(
           rows: termRows,
           cwd: resolvedProjectPath,
           env: {
-            ...process.env,
+            ...inheritedEnv,
             [prioritizedPath.key]: prioritizedPath.value,
             TERM: 'xterm-256color',
             COLORTERM: 'truecolor',

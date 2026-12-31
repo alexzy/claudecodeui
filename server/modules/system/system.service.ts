@@ -29,12 +29,19 @@ export function createSystemUpdateService(dependencies: SystemUpdateDependencies
   return {
     /** Selects and executes the correct update workflow for this installation. */
     async updateSystem() {
+      if (dependencies.installMode === 'git' && !dependencies.isPlatform) {
+        // The stock source update checks out main, which would throw this
+        // customised build away under a running server.
+        return {
+          success: false as const,
+          error: 'This is a customised build; update it by merging the new version into its branch and rebuilding.',
+        };
+      }
+
       const updateCommand = dependencies.isPlatform
         ? 'npm run update:platform'
-        : dependencies.installMode === 'git'
-          ? 'git checkout main && git pull && npm install'
-          : 'npm install -g @cloudcli-ai/cloudcli@latest';
-      const workingDirectory = dependencies.isPlatform || dependencies.installMode === 'git'
+        : 'npm install -g @cloudcli-ai/cloudcli@latest';
+      const workingDirectory = dependencies.isPlatform
         ? dependencies.appRoot
         : dependencies.homeDirectory;
 

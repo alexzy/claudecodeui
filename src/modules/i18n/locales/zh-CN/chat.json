@@ -105,7 +105,10 @@
   },
   "plan": {
     "viewPlan": "📋 查看实施计划",
-    "title": "实施计划"
+    "title": "实施计划",
+    "revisePlaceholder": "计划需要怎么改？",
+    "sendRevise": "发送意见",
+    "cancelRevise": "返回"
   },
   "usageLimit": {
     "resetAt": "Claude 使用限制已达到。您的限制将在 **{{time}} {{timezone}}** - {{date}} 重置"

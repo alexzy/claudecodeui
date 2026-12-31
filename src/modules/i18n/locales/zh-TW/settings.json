@@ -306,7 +306,7 @@
   },
   "git": {
     "title": "Git 設定",
-    "description": "設定您的 git 提交身分。這些設定將透過 git config --global 全域套用",
+    "description": "您在 CloudCLI 中的 git 身分。不會修改全域 Git 設定：提交使用 Git 為各儲存庫決定的身分，顯示於 Git 面板中。",
     "name": {
       "label": "Git 名稱",
       "help": "您的 git 提交名稱"

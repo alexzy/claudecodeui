@@ -157,7 +157,8 @@
     "runningTooltip": "Running sessions",
     "archiveOnlyTooltip": "Archive only",
     "archivedPlaceholder": "Search archived sessions...",
-    "runningPlaceholder": "Search running sessions..."
+    "runningPlaceholder": "Search running sessions...",
+    "projectSessionsPlaceholder": "Search sessions..."
   },
   "recent": {
     "newSession": "New Session",
@@ -216,5 +217,17 @@
     "restoreAction": "Restore",
     "restore": "Restore session",
     "deletePermanently": "Delete permanently"
+  },
+  "projectTree": {
+    "needsAttention": "A session needs your attention",
+    "running": "A session is running",
+    "background": "Background work is running",
+    "archivedProjects": "Archived projects",
+    "noArchivedProjects": "No archived projects",
+    "archivedSessions": "Archived sessions",
+    "copyPath": "Click to copy",
+    "collapse": "Collapse project",
+    "expand": "Expand project",
+    "noArchivedSessions": "No archived sessions in this project"
   }
 }

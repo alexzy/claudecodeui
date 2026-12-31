@@ -25,7 +25,7 @@ type GitPanelProps = {
   onProjectsRefresh?: () => void;
 };
 
-/** Exported through the git-panel barrel; the project-workspace module renders it as the source-control sidebar tab. */
+/** Rendered by GitRepositories for the repository chosen there. */
 export default function GitPanel({
   selectedProject,
   isMobile = false,
@@ -162,6 +162,7 @@ export default function GitPanel({
       ) : (
         <>
           <GitViewTabs
+            isCompact={isMobile}
             activeView={activeView}
             isHidden={hasExpandedFiles}
             changeCount={changeCount}

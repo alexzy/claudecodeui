@@ -245,5 +245,11 @@
     "explainerTitle": "여러 브랜치에서 동시에 작업",
     "explainerDescription": "워크트리는 브랜치를 별도 폴더에 체크아웃합니다. 채팅 세션을 나눠 동시에 작업하고 완료되면 결과를 병합할 수 있습니다.",
     "createFirst": "첫 워크트리 만들기"
+  },
+  "repositories": {
+    "label": "저장소",
+    "loading": "저장소를 찾는 중...",
+    "identity": "커밋에 사용되는 ID",
+    "noIdentity": "커밋 ID가 설정되지 않음"
   }
 }

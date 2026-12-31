@@ -38,9 +38,7 @@ type UserDependencies = {
     deleteDraft(userId: number, scope: string): void;
   };
   readSystemGitConfig(): Promise<GitConfig>;
-  applyGlobalGitConfig(gitName: string, gitEmail: string): Promise<void>;
   logInfo(message: string): void;
-  logError(message: string, error: unknown): void;
 };
 
 /**
@@ -150,14 +148,9 @@ export function createUserService(dependencies: UserDependencies) {
         });
       }
 
+      // Kept in CloudCLI only: the host's global Git config also applies to
+      // every repository outside CloudCLI, and is not ours to change.
       dependencies.users.updateGitConfig(userId, gitName, gitEmail);
-      try {
-        await dependencies.applyGlobalGitConfig(gitName, gitEmail);
-      } catch (error) {
-        // Persisted user settings remain authoritative even if the host Git
-        // installation cannot be updated (matching the previous behavior).
-        dependencies.logError('Failed to apply global Git config', error);
-      }
       return { success: true, gitName, gitEmail };
     },
 

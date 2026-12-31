@@ -24,7 +24,10 @@
     "git": "版本控制",
     "tasks": "任務",
     "browser": "瀏覽器",
-    "computer": "電腦"
+    "computer": "電腦",
+    "terminal": "命令列",
+    "rendered": "已渲染",
+    "raw": "原始"
   },
   "status": {
     "loading": "載入中...",
@@ -268,6 +271,7 @@
       "updateAvailable": "有可用更新",
       "closeSidebar": "關閉側邊欄",
       "resizeSidebar": "調整側邊欄寬度"
-    }
+    },
+    "customBuild": "目前是客製版。在這裡更新會切換回官方原版，因此已停用；需要升級時，請將新版本合併到客製分支後重新建置。"
   }
 }

@@ -257,9 +257,11 @@ export const api = {
   // a query parameter on the streaming endpoints below.
   cloneProjectProgressUrl: ({ cloneId }: { cloneId: string }) =>
     `/api/projects/clone-progress${query({ cloneId, token: getStoredAuthToken() })}`,
-  searchConversationsUrl: (searchQuery: string, limit = 50) =>
+  /** With a `projectId` only that project's sessions are searched. */
+  searchConversationsUrl: (searchQuery: string, projectId?: string, limit = 50) =>
     `/api/providers/search/sessions${query({
       q: searchQuery,
+      projectId,
       limit,
       token: getStoredAuthToken(),
     })}`,
@@ -312,6 +314,8 @@ export const api = {
   // Workspace file tree
   readFile: (projectId: string, filePath: string) =>
     get(`/api/file-tree/projects/${projectId}/file${query({ filePath })}`),
+  // Address of an HTML file's preview page, which needs no auth header to open.
+  createPreview: (projectId: string, filePath: string) => post('/api/previews', { projectId, filePath }),
   // Raw bytes for a workspace file. The endpoint requires the auth header, so
   // media call sites fetch a blob through here instead of using a bare `src`.
   readFileBlob: (projectId: string, filePath: string, options: ApiRequestOptions = {}) =>
@@ -347,6 +351,9 @@ export const api = {
 
   // Git endpoints. The `project` param carries the DB projectId post-migration.
   git: {
+    /** Every other call takes `<projectId>/<path>` as its project to work in one of these. */
+    repositories: (projectId: string) =>
+      get(`/api/git/repositories${query({ project: projectId })}`),
     status: (projectId: string, options: ApiRequestOptions = {}) =>
       get(`/api/git/status${query({ project: projectId })}`, options),
     diff: (projectId: string, filePath: string, options: ApiRequestOptions = {}) =>

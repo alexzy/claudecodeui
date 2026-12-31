@@ -23,6 +23,8 @@ type ShellHeaderProps = {
   onToggleBypass: () => void;
   bypassLabel: string;
   bypassTitle: string;
+  /** Given for a docked terminal: a single slim row with this name, restart and close. */
+  dock: { title: string; closeLabel: string; onClose: () => void } | null;
 };
 
 /** Rendered by Shell above the terminal to show connection status, the restart/disconnect actions and the theme restart hint. */
@@ -49,7 +51,24 @@ export default function ShellHeader({
   onToggleBypass,
   bypassLabel,
   bypassTitle,
+  dock,
 }: ShellHeaderProps) {
+  if (dock) {
+    const iconButtonClassName = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50';
+    return (
+      <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
+        <span className="min-w-0 flex-1 truncate" title={dock.title}>{dock.title}</span>
+        <button type="button" onClick={onRestart} disabled={disableRestart} title={restartTitle} aria-label={restartLabel} className={iconButtonClassName}>
+          <RotateCcw className={`h-3.5 w-3.5 ${isRestarting ? 'animate-spin' : ''}`} aria-hidden="true" />
+        </button>
+        <button type="button" onClick={dock.onClose} title={dock.closeLabel} aria-label={dock.closeLabel} className={iconButtonClassName}>
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex-shrink-0 border-b border-border bg-card px-4 py-2">
       <div className="flex items-center justify-between">

@@ -321,7 +321,6 @@
   },
   "git": {
     "title": "Konfigurace pro Git",
-    "description": "Nastavte identitu, pod kterou se budou vytvářet git commity. Nastavení se použije globálně přes git config --global",
     "name": {
       "label": "Jméno pro Git",
       "help": "Vaše jméno pro git commity"

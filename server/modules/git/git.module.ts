@@ -4,6 +4,7 @@ import spawn from 'cross-spawn';
 
 import { projectsDb } from '@/modules/database/index.js';
 
+import { resolveRepositoryPath } from './git-repositories.service.js';
 import { createGitRouter } from './git.routes.js';
 
 type GitExternalDependencies = Pick<
@@ -16,7 +17,10 @@ export function createGitModule(externalDependencies: GitExternalDependencies) {
   return createGitRouter({
     fileSystem: fs,
     spawnProcess: spawn,
-    resolveProjectPathById: (projectId) => projectsDb.getProjectPathById(projectId),
+    resolveProjectPathById: (reference) => resolveRepositoryPath(
+      reference,
+      (projectId) => projectsDb.getProjectPathById(projectId),
+    ),
     ...externalDependencies,
   });
 }

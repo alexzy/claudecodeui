@@ -18,6 +18,7 @@ import CodeEditorHeader from '@/modules/code-editor/CodeEditorHeader';
 import CodeEditorLoadingState from '@/modules/code-editor/CodeEditorLoadingState';
 import CodeEditorSurface from '@/modules/code-editor/CodeEditorSurface';
 import CodeEditorBinaryFile from '@/modules/code-editor/CodeEditorBinaryFile';
+import HtmlPreviewPane from '@/modules/code-editor/HtmlPreviewPane';
 import CodeEditorMediaPreview from '@/modules/code-editor/CodeEditorMediaPreview';
 
 type CodeEditorProps = {
@@ -49,6 +50,9 @@ export default function CodeEditor({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showDiff, setShowDiff] = useState(Boolean(file.diffInfo));
   const [markdownPreview, setMarkdownPreview] = useState(false);
+  // Path of the HTML file being previewed; a path rather than a flag, so opening another file shows its source.
+  const [htmlPreviewPath, setHtmlPreviewPath] = useState<string | null>(null);
+  const htmlPreview = htmlPreviewPath === file.path;
 
   // The code editor follows the app-wide theme; it has no theme of its own.
   const { isDarkMode } = useTheme();
@@ -127,24 +131,6 @@ export default function CodeEditor({
     const extension = file.name.split('.').pop()?.toLowerCase();
     return extension === 'html' || extension === 'htm';
   }, [file.name]);
-
-  const openHtmlPreview = useCallback(() => {
-    const previewWindow = window.open('', '_blank');
-    if (!previewWindow) return;
-
-    previewWindow.opener = null;
-    previewWindow.document.title = file.name;
-    previewWindow.document.body.style.margin = '0';
-
-    const iframe = previewWindow.document.createElement('iframe');
-    iframe.title = file.name;
-    iframe.sandbox.add('allow-forms', 'allow-modals', 'allow-popups', 'allow-scripts');
-    iframe.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:white';
-
-    iframe.srcdoc = content;
-
-    previewWindow.document.body.appendChild(iframe);
-  }, [content, file.name]);
 
   const minimapExtension = useMemo(
     () => (
@@ -311,7 +297,8 @@ export default function CodeEditor({
             saveSuccess={saveSuccess}
             hasUnsavedChanges={hasUnsavedChanges}
             onToggleMarkdownPreview={() => setMarkdownPreview((previous) => !previous)}
-            onOpenHtmlPreview={openHtmlPreview}
+            htmlPreview={htmlPreview}
+            onToggleHtmlPreview={() => setHtmlPreviewPath(htmlPreview ? null : file.path)}
             onOpenSettings={() => paletteOps.openSettings('appearance')}
             onDownload={handleDownload}
             onSave={handleSave}
@@ -323,7 +310,8 @@ export default function CodeEditor({
               pathCopied: t('actions.pathCopied', 'File path copied'),
               editMarkdown: t('actions.editMarkdown'),
               previewMarkdown: t('actions.previewMarkdown'),
-              previewHtml: t('actions.previewHtml', 'Open HTML preview in new tab'),
+              previewHtml: t('htmlPreview.show', 'Preview page'),
+              editHtml: t('htmlPreview.hide', 'Show source'),
               settings: t('toolbar.settings'),
               download: t('actions.download'),
               save: t('actions.save'),
@@ -343,6 +331,14 @@ export default function CodeEditor({
           )}
 
           <div className="flex-1 overflow-hidden">
+            {htmlPreview && fileProjectId ? (
+              <HtmlPreviewPane
+                key={`${fileProjectId}:${file.path}`}
+                projectId={fileProjectId}
+                filePath={file.path}
+                hasUnsavedChanges={hasUnsavedChanges}
+              />
+            ) : (
             <CodeEditorSurface
               content={content}
               onChange={setContent}
@@ -354,6 +350,7 @@ export default function CodeEditor({
               extensions={extensions}
               gotoTarget={gotoTarget}
             />
+            )}
           </div>
 
           <CodeEditorFooter

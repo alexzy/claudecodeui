@@ -40,9 +40,7 @@ async function withUserServer(run: (baseUrl: string, calls: DraftCall[]) => Prom
       deleteDraft: (...args) => { calls.push(['deleteDraft', ...args]); },
     },
     readSystemGitConfig: unexpected,
-    applyGlobalGitConfig: unexpected,
     logInfo: () => undefined,
-    logError: () => undefined,
   };
   const service = createUserService(dependencies);
 

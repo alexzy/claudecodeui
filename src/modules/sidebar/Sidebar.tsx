@@ -8,7 +8,7 @@ import { useSidebarController } from '@/modules/sidebar/hooks/useSidebarControll
 import { useTaskMaster, useTasksSettings } from '@/modules/task-master';
 import { usePaletteOps } from '@/modules/command-palette';
 import { useBackgroundSessionIdSet, useBusySessionIdSet } from '@/shared/context/SessionProtectionContext';
-import type { LLMProvider, LoadingProgress, MCPServerStatus, Project, ProjectSession, SidebarProjectListProps } from '@/shared/types';
+import type { LLMProvider, LoadingProgress, MCPServerStatus, Project, ProjectSession, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
 import SidebarCollapsed from '@/modules/sidebar/SidebarCollapsed';
 import SidebarContent from '@/modules/sidebar/SidebarContent';
 import SidebarModals from '@/modules/sidebar/SidebarModals';
@@ -103,6 +103,8 @@ function Sidebar({
     sortedProjects,
     archivedProjects,
     archivedSessions,
+    allArchivedProjects,
+    allArchivedSessions,
     archivedSessionsCount,
     isArchivedSessionsLoading,
     recentConversations,
@@ -197,6 +199,11 @@ function Sidebar({
     [updateSessionSummary],
   );
 
+  const handleSearchModeChange = useCallback((mode: SidebarSearchMode) => {
+    setSearchMode(mode);
+    if (mode === 'projects') clearConversationResults();
+  }, [clearConversationResults, setSearchMode]);
+
   const projectListProps: SidebarProjectListProps = {
     projects,
     filteredProjects,
@@ -286,6 +293,8 @@ function Sidebar({
             runningSessionsCount={runningSessionsCount}
             archivedProjects={archivedProjects}
             archivedSessions={archivedSessions}
+            allArchivedProjects={allArchivedProjects}
+            allArchivedSessions={allArchivedSessions}
             archivedSessionsCount={archivedSessionsCount}
             isArchivedSessionsLoading={isArchivedSessionsLoading}
             recentConversations={recentConversations}
@@ -299,10 +308,7 @@ function Sidebar({
             onSearchFilterChange={setSearchFilter}
             onClearSearchFilter={() => setSearchFilter('')}
             searchMode={searchMode}
-            onSearchModeChange={(mode) => {
-              setSearchMode(mode);
-              if (mode === 'projects') clearConversationResults();
-            }}
+            onSearchModeChange={handleSearchModeChange}
             conversationResults={conversationResults}
             isSearching={isSearching}
             searchProgress={searchProgress}

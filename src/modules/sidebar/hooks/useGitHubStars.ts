@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
 const CACHE_KEY = 'CLOUDCLI_GITHUB_STARS';
-const DISMISS_KEY = 'CLOUDCLI_HIDE_GITHUB_STAR';
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
 type CachedStars = {
@@ -11,17 +10,8 @@ type CachedStars = {
 
 export const useGitHubStars = (owner: string, repo: string) => {
   const [starCount, setStarCount] = useState<number | null>(null);
-  const [isDismissed, setIsDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(DISMISS_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
 
   useEffect(() => {
-    if (isDismissed) return;
-
     // Check cache first
     try {
       const cached = localStorage.getItem(CACHE_KEY);
@@ -56,16 +46,7 @@ export const useGitHubStars = (owner: string, repo: string) => {
     };
 
     void fetchStars();
-  }, [owner, repo, isDismissed]);
-
-  const dismiss = useCallback(() => {
-    setIsDismissed(true);
-    try {
-      localStorage.setItem(DISMISS_KEY, 'true');
-    } catch {
-      // ignore
-    }
-  }, []);
+  }, [owner, repo]);
 
   const formattedCount = starCount !== null
     ? starCount >= 1000
@@ -73,5 +54,5 @@ export const useGitHubStars = (owner: string, repo: string) => {
       : `${starCount}`
     : null;
 
-  return { starCount, formattedCount, isDismissed, dismiss };
+  return { starCount, formattedCount };
 };

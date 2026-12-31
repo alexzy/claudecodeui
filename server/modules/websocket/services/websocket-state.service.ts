@@ -16,6 +16,12 @@ export const WS_OPEN_STATE = 1;
 export const connectedClients = new Set<RealtimeClientConnection>();
 
 /**
+ * Which account each chat connection signed in as, so a broadcast can be
+ * limited to the accounts allowed to see it. Set by the chat websocket handler.
+ */
+export const clientUserIds = new WeakMap<RealtimeClientConnection, string | number | null>();
+
+/**
  * Sends one or more already-serialized payloads to every connected chat
  * client, walking `connectedClients` exactly once regardless of how many
  * payloads are given (a batch of session-upsert deltas sends all of them to
@@ -29,14 +35,17 @@ export const connectedClients = new Set<RealtimeClientConnection>();
  * `session-upsert-broadcast.service.ts` and by the providers module's
  * `side-questions.service.ts` (as the default `notify` for `ask`/`dismiss`).
  */
-export function broadcastToConnectedClients(payload: string | string[]): void {
+export function broadcastToConnectedClients(
+  payload: string | string[],
+  canReceive: (userId: string | number | null) => boolean = () => true,
+): void {
   const payloads = Array.isArray(payload) ? payload : [payload];
   if (payloads.length === 0) {
     return;
   }
 
   connectedClients.forEach((client) => {
-    if (client.readyState === WS_OPEN_STATE) {
+    if (client.readyState === WS_OPEN_STATE && canReceive(clientUserIds.get(client) ?? null)) {
       for (const item of payloads) {
         client.send(item);
       }

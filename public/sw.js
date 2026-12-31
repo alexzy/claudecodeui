@@ -20,7 +20,8 @@ self.addEventListener('fetch', event => {
   const url = event.request.url;
 
   // Never intercept API requests or WebSocket upgrades
-  if (url.includes('/api/') || url.includes('/ws')) {
+  // or previewed pages, whose files change without changing name
+  if (url.includes('/api/') || url.includes('/ws') || new URL(url).pathname.startsWith('/preview/')) {
     return;
   }
 

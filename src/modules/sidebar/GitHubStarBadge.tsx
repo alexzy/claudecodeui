@@ -1,7 +1,6 @@
-import { Star, X } from 'lucide-react';
+import { Star } from 'lucide-react';
 
 import { useGitHubStars } from '@/modules/sidebar/hooks/useGitHubStars';
-import { IS_PLATFORM } from '@/shared/utils';
 
 const GITHUB_REPO_URL = 'https://github.com/siteboon/claudecodeui';
 
@@ -13,19 +12,17 @@ function GitHubIcon({ className }: { className?: string }) {
   );
 }
 
-/** Rendered by SidebarHeader on self-hosted (non-platform) builds to link to the GitHub repo with its star count. */
+/** Rendered by SidebarHeader over the wordmark, on hover or keyboard focus, to link self-hosted builds to the GitHub repo with its star count. */
 export default function GitHubStarBadge() {
-  const { formattedCount, isDismissed, dismiss } = useGitHubStars('siteboon', 'claudecodeui');
-
-  if (IS_PLATFORM || isDismissed) return null;
+  const { formattedCount } = useGitHubStars('siteboon', 'claudecodeui');
 
   return (
-    <div className="group/star relative hidden md:block">
+    <div className="pointer-events-none absolute inset-y-0 left-9 z-10 flex items-center opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/wordmark:pointer-events-auto group-hover/wordmark:opacity-100">
       <a
         href={GITHUB_REPO_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-muted/30 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border/50 bg-popover px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
       >
         <GitHubIcon className="h-3.5 w-3.5" />
         <Star className="h-3 w-3" />
@@ -34,17 +31,6 @@ export default function GitHubStarBadge() {
           <span className="border-l border-border/50 pl-1.5 tabular-nums">{formattedCount}</span>
         )}
       </a>
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          dismiss();
-        }}
-        className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full border border-border/50 bg-muted text-muted-foreground transition-colors hover:text-foreground group-hover/star:flex"
-        aria-label="Dismiss"
-      >
-        <X className="h-2.5 w-2.5" />
-      </button>
     </div>
   );
 }

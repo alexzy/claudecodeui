@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronsUpDown, FileText } from 'lucide-react';
 
@@ -43,6 +43,9 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
 }) => {
   const { t } = useTranslation();
   const permissionCtx = usePermission();
+  // "Revise" first opens a box for what should change; the plan is only sent back from there.
+  const [isRevising, setIsRevising] = useState(false);
+  const [comment, setComment] = useState('');
 
   const pendingRequest = permissionCtx?.pendingPermissionRequests.find(
     (r) => r.toolName === 'ExitPlanMode' || r.toolName === 'exit_plan_mode'
@@ -58,8 +61,10 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
     if (pendingRequest && permissionCtx) {
       permissionCtx.handlePermissionDecision(pendingRequest.requestId, {
         allow: false,
-        message: t('chat:misc.userAskedRevise'),
+        message: [t('chat:misc.userAskedRevise'), comment.trim()].filter(Boolean).join(': '),
       });
+      setIsRevising(false);
+      setComment('');
     }
   };
 
@@ -118,21 +123,39 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         </CollapsibleContent>
 
         {/* Footer — always visible when permission is pending */}
-        {pendingRequest && (
+        {pendingRequest && isRevising && (
+          <CardFooter className="flex-col items-stretch gap-2 border-t border-border/40 px-4 pb-3 pt-3">
+            <textarea
+              autoFocus
+              rows={4}
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+              aria-label={t('chat:plan.revisePlaceholder')}
+              placeholder={t('chat:plan.revisePlaceholder')}
+              className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setIsRevising(false)} className="text-muted-foreground">
+                {t('chat:plan.cancelRevise')}
+              </Button>
+              <Button size="sm" onClick={handleRevise}>
+                {t('chat:plan.sendRevise')}
+              </Button>
+            </div>
+          </CardFooter>
+        )}
+        {pendingRequest && !isRevising && (
           <CardFooter className="justify-end gap-2 border-t border-border/40 px-4 pb-3 pt-3">
             <Button
               variant="ghost"
               size="sm"
-              onClick={handleRevise}
+              onClick={() => setIsRevising(true)}
               className="text-muted-foreground"
             >
               Revise
             </Button>
             <Button size="sm" onClick={handleBuild}>
-              Build{' '}
-              <kbd className="ml-1 rounded bg-primary-foreground/20 px-1 py-0.5 font-mono text-[10px]">
-                ⌘↩
-              </kbd>
+              Build
             </Button>
           </CardFooter>
         )}

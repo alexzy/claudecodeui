@@ -1,41 +1,19 @@
-import { type ReactNode, useId, useState } from 'react';
-import { Activity, Archive, ChevronDown, ChevronRight, Folder, MessageSquare, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Activity, Archive, ChevronDown, ChevronRight, Folder, RotateCcw, Trash2 } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { LLMProviderLogo, ScrollArea } from '@/shared/ui';
+import { getPageTitle } from '@/shared/utils';
 import type { ArchivedProjectListItem, ArchivedSessionListItem, ConversationSearchResults, Project, RecentConversationListItem, ReleaseInfo, SearchProgress, SidebarProjectListProps, SidebarSearchMode } from '@/shared/types';
 import { formatCompactAge, getAllSessions } from '@/modules/sidebar/utils/sidebarProjectFormatting';
 import SidebarFooter from '@/modules/sidebar/SidebarFooter';
 import SidebarHeader from '@/modules/sidebar/SidebarHeader';
+import SidebarDesktopTree from '@/modules/sidebar/SidebarDesktopTree';
+import SidebarSearchResults from '@/modules/sidebar/SidebarSearchResults';
 import SidebarProjectList from '@/modules/sidebar/SidebarProjectList';
 import SidebarNewConversation from '@/modules/sidebar/SidebarNewConversation';
 import SidebarRecentConversations from '@/modules/sidebar/SidebarRecentConversations';
 import SidebarPinnedSessions from '@/modules/sidebar/SidebarPinnedSessions';
-import SessionPinButton from '@/modules/sidebar/SessionPinButton';
-
-function HighlightedSnippet({ snippet, highlights }: { snippet: string; highlights: { start: number; end: number }[] }) {
-  const parts: ReactNode[] = [];
-  let cursor = 0;
-  for (const h of highlights) {
-    if (h.start > cursor) {
-      parts.push(snippet.slice(cursor, h.start));
-    }
-    parts.push(
-      <mark key={h.start} className="rounded-sm bg-yellow-200 px-0.5 text-foreground dark:bg-yellow-800">
-        {snippet.slice(h.start, h.end)}
-      </mark>
-    );
-    cursor = h.end;
-  }
-  if (cursor < snippet.length) {
-    parts.push(snippet.slice(cursor));
-  }
-  return (
-    <span className="min-w-0 flex-1 break-words text-xs leading-relaxed text-muted-foreground">
-      {parts}
-    </span>
-  );
-}
 
 type ArchivedSessionGroup = {
   key: string;
@@ -94,6 +72,9 @@ type SidebarContentProps = {
   runningSessionsCount: number;
   archivedProjects: ArchivedProjectListItem[];
   archivedSessions: ArchivedSessionListItem[];
+  /** The archive without the search applied, which on desktop only concerns Conversations. */
+  allArchivedProjects: ArchivedProjectListItem[];
+  allArchivedSessions: ArchivedSessionListItem[];
   archivedSessionsCount: number;
   isArchivedSessionsLoading: boolean;
   recentConversations: RecentConversationListItem[];
@@ -146,6 +127,8 @@ export default function SidebarContent({
   runningSessionsCount,
   archivedProjects,
   archivedSessions,
+  allArchivedProjects,
+  allArchivedSessions,
   archivedSessionsCount,
   isArchivedSessionsLoading,
   recentConversations,
@@ -187,14 +170,55 @@ export default function SidebarContent({
   // Keep each project's disclosure choice while the archive is filtered or reloaded.
   const [collapsedArchiveProjects, setCollapsedArchiveProjects] = useState(() => new Set<string>());
   const archiveId = useId();
+  const pageTitle = getPageTitle(projectListProps.selectedProject, projectListProps.selectedSession);
+
+  useEffect(() => {
+    document.title = pageTitle;
+  }, [pageTitle]);
+
   const showConversationSearch = searchMode === 'conversations' && searchFilter.trim().length >= 2;
   const showPinsAboveLists = (searchMode === 'projects' || searchMode === 'conversations') && !searchFilter.trim();
-  const hasSearchResults = Boolean(
-    conversationResults
-    && (conversationResults.titleResults.length > 0 || conversationResults.results.length > 0),
-  );
   const groupedArchivedSessions = groupArchivedSessionsByProject(archivedSessions);
   const visibleArchivedItemsCount = archivedProjects.length + archivedSessions.length;
+  const searchResults = (
+    <SidebarSearchResults
+      conversationResults={conversationResults}
+      isSearching={isSearching}
+      searchProgress={searchProgress}
+      currentTime={projectListProps.currentTime}
+      showProjects
+      onConversationResultClick={onConversationResultClick}
+      t={t}
+    />
+  );
+  const recents = (
+    <SidebarRecentConversations
+      excludePinned={!searchFilter.trim()}
+      conversations={recentConversations}
+      total={recentConversationsTotal}
+      hasMore={recentConversationsHasMore}
+      isLoading={isRecentConversationsLoading}
+      isLoadingMore={isLoadingMoreRecentConversations}
+      hasError={recentConversationsError}
+      selectedSession={projectListProps.selectedSession}
+      currentTime={projectListProps.currentTime}
+      sessionActions={projectListProps}
+      onConversationSelect={onConversationResultClick}
+      onLoadMore={onLoadMoreRecentConversations}
+      onRetry={onRetryRecentConversations}
+      t={t}
+    />
+  );
+  const pins = (showPinsAboveLists || showConversationSearch) && (
+    <SidebarPinnedSessions
+      showSessions={showPinsAboveLists && searchMode === 'conversations'}
+      selectedSession={projectListProps.selectedSession}
+      currentTime={projectListProps.currentTime}
+      sessionActions={projectListProps}
+      onConversationSelect={onConversationResultClick}
+      t={t}
+    />
+  );
   const isRenamingOnMobile = isMobile && projectListProps.activeRename !== null;
 
   const archiveSessionsId = (projectKey: string) => `${archiveId}-${encodeURIComponent(projectKey)}`;
@@ -256,6 +280,30 @@ export default function SidebarContent({
         t={t}
       />
 
+      {!isMobile ? (
+        <SidebarDesktopTree
+          projects={sortedProjects}
+          archivedProjects={allArchivedProjects}
+          runningSessionsCount={runningSessionsCount}
+          onCreateProject={onCreateProject}
+          isConversationsOpen={searchMode === 'conversations'}
+          onConversationsToggle={() => {
+            onClearSearchFilter();
+            onSearchModeChange(searchMode === 'conversations' ? 'projects' : 'conversations');
+          }}
+          conversationFilter={searchFilter}
+          onConversationFilterChange={onSearchFilterChange}
+          pins={pins}
+          conversations={showConversationSearch ? searchResults : recents}
+          onRestoreProject={onRestoreArchivedProject}
+          archivedSessions={allArchivedSessions}
+          onArchivedSessionClick={onArchivedSessionClick}
+          onRestoreArchivedSession={onRestoreArchivedSession}
+          onDeleteArchivedSession={onDeleteArchivedSession}
+          onConversationSelect={onConversationResultClick}
+          listProps={projectListProps}
+        />
+      ) : (
       <ScrollArea className="flex-1 overflow-y-auto overscroll-contain md:px-1.5 md:py-2">
         {searchMode === 'conversations' && !searchFilter.trim() && (
           <SidebarNewConversation
@@ -268,212 +316,8 @@ export default function SidebarContent({
             t={t}
           />
         )}
-        {(showPinsAboveLists || showConversationSearch) && (
-          <SidebarPinnedSessions
-            showSessions={showPinsAboveLists && searchMode === 'conversations'}
-            selectedSession={projectListProps.selectedSession}
-            currentTime={projectListProps.currentTime}
-            sessionActions={projectListProps}
-            onConversationSelect={onConversationResultClick}
-            t={t}
-          />
-        )}
-        {showConversationSearch ? (
-          isSearching && !conversationResults ? (
-            <div className="px-4 py-12 text-center md:py-8">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-muted md:mb-3">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-              </div>
-              <p className="text-sm text-muted-foreground">{t('search.searching')}</p>
-              {searchProgress && (
-                <p className="mt-1 text-xs text-muted-foreground/60">
-                  {t('search.projectsScanned', { count: searchProgress.scannedProjects })}/{searchProgress.totalProjects}
-                </p>
-              )}
-            </div>
-          ) : !isSearching && conversationResults && !hasSearchResults ? (
-            <div className="px-4 py-12 text-center md:py-8">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-muted md:mb-3">
-                <Search className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <h3 className="mb-2 text-base font-medium text-foreground md:mb-1">{t('search.noResults')}</h3>
-              <p className="text-sm text-muted-foreground">{t('search.tryDifferentQuery')}</p>
-            </div>
-          ) : conversationResults && (hasSearchResults || isSearching) ? (
-            <div className="space-y-4 px-2" aria-live="polite">
-              {conversationResults.titleResults.length > 0 && (
-                <section className="space-y-1" aria-labelledby="session-title-results-heading">
-                  <div className="flex items-center justify-between px-1 py-0.5">
-                    <h3
-                      id="session-title-results-heading"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      {t('search.sessionTitles', 'Session')}
-                    </h3>
-                    <span className="text-[10px] tabular-nums text-muted-foreground/70">
-                      {conversationResults.titleResults.length}
-                    </span>
-                  </div>
-
-                  {conversationResults.titleResults.map((session) => {
-                    const age = formatCompactAge(session.lastActivity, projectListProps.currentTime);
-
-                    return (
-                      <div
-                        key={`${session.provider}-${session.sessionId}`}
-                        className="flex items-center rounded-lg pr-2 transition-colors hover:bg-accent/60"
-                      >
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left"
-                          onClick={() => onConversationResultClick(
-                            session.projectId,
-                            session.sessionId,
-                            session.provider,
-                          )}
-                        >
-                          <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-muted/60">
-                            <LLMProviderLogo provider={session.provider} className="h-3.5 w-3.5" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-normal leading-4 text-foreground">
-                              {session.sessionTitle}
-                            </span>
-                            <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] leading-3 text-muted-foreground">
-                              <span className="truncate">{session.projectDisplayName}</span>
-                              {age && (
-                                <>
-                                  <span className="flex-shrink-0 text-muted-foreground/40">·</span>
-                                  <time className="flex-shrink-0 tabular-nums" dateTime={session.lastActivity ?? undefined}>
-                                    {age}
-                                  </time>
-                                </>
-                              )}
-                            </span>
-                          </span>
-                        </button>
-                        <SessionPinButton sessionId={session.sessionId} sessionName={session.sessionTitle} t={t} />
-                      </div>
-                    );
-                  })}
-                </section>
-              )}
-
-              {(conversationResults.results.length > 0 || isSearching) && (
-                <section className="space-y-3" aria-labelledby="conversation-content-results-heading">
-                  <div className="flex items-center justify-between px-1 py-0.5">
-                    <h3
-                      id="conversation-content-results-heading"
-                      className="text-[11px] font-medium text-muted-foreground"
-                    >
-                      {t('search.conversationContents', 'Conversation contents')}
-                    </h3>
-                    <span className="text-[10px] tabular-nums text-muted-foreground/70">
-                      {t('search.matches', { count: conversationResults.totalMatches })}
-                    </span>
-                  </div>
-
-                  {isSearching && searchProgress && (
-                    <div className="space-y-1.5 px-1">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <div className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-muted-foreground/40 border-t-primary" />
-                        <p className="text-[10px] text-muted-foreground/60">
-                          {searchProgress.scannedProjects}/{searchProgress.totalProjects}
-                        </p>
-                      </div>
-                      <div className="h-0.5 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-primary/60 transition-all duration-300"
-                          style={{
-                            width: `${searchProgress.totalProjects > 0
-                              ? Math.round((searchProgress.scannedProjects / searchProgress.totalProjects) * 100)
-                              : 0}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {conversationResults.results.map((projectResult) => (
-                    <div key={projectResult.projectName} className="space-y-1">
-                      <div className="flex items-center gap-1.5 px-1 py-1">
-                        <Folder className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
-                        <span className="truncate text-xs font-normal text-foreground">
-                          {projectResult.projectDisplayName}
-                        </span>
-                      </div>
-                      {projectResult.sessions.map((session) => (
-                        <div
-                          key={`${projectResult.projectId ?? projectResult.projectName}-${session.sessionId}`}
-                          className="flex items-start rounded-md pr-2 transition-colors hover:bg-accent/50"
-                        >
-                          <button
-                            type="button"
-                            className="min-w-0 flex-1 rounded-md px-2 py-2 text-left"
-                            onClick={() => onConversationResultClick(
-                              // Pass the DB projectId (preferred) so the parent can
-                              // cross-reference with the loaded projects list.
-                              projectResult.projectId,
-                              session.sessionId,
-                              session.provider || session.matches[0]?.provider || 'claude',
-                              session.matches[0]?.timestamp,
-                              session.matches[0]?.snippet
-                            )}
-                          >
-                            <div className="mb-1 flex min-h-5 items-center gap-1.5">
-                              <MessageSquare className="h-3 w-3 flex-shrink-0 text-primary" />
-                              <span className="truncate text-xs font-normal text-foreground">
-                                {session.sessionSummary}
-                              </span>
-                              {session.provider && session.provider !== 'claude' && (
-                                <span className="flex-shrink-0 rounded bg-muted px-1 py-0.5 text-[9px] uppercase text-muted-foreground">
-                                  {session.provider}
-                                </span>
-                              )}
-                            </div>
-                            <div className="space-y-1 pl-4">
-                              {session.matches.map((match, idx) => (
-                                <div key={idx} className="flex items-start gap-1">
-                                  <span className="mt-0.5 flex-shrink-0 text-[10px] font-normal uppercase text-muted-foreground/60">
-                                    {match.role === 'user' ? 'U' : 'A'}
-                                  </span>
-                                  <HighlightedSnippet
-                                    snippet={match.snippet}
-                                    highlights={match.highlights}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          </button>
-                          <div className="pt-1">
-                            <SessionPinButton sessionId={session.sessionId} sessionName={session.sessionSummary} t={t} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </section>
-              )}
-            </div>
-          ) : null
-        ) : searchMode === 'conversations' ? (
-          <SidebarRecentConversations
-            excludePinned={!searchFilter.trim()}
-            conversations={recentConversations}
-            total={recentConversationsTotal}
-            hasMore={recentConversationsHasMore}
-            isLoading={isRecentConversationsLoading}
-            isLoadingMore={isLoadingMoreRecentConversations}
-            hasError={recentConversationsError}
-            selectedSession={projectListProps.selectedSession}
-            currentTime={projectListProps.currentTime}
-            sessionActions={projectListProps}
-            onConversationSelect={onConversationResultClick}
-            onLoadMore={onLoadMoreRecentConversations}
-            onRetry={onRetryRecentConversations}
-            t={t}
-          />
-        ) : searchMode === 'running' ? (
+        {pins}
+        {showConversationSearch ? searchResults : searchMode === 'conversations' ? recents : searchMode === 'running' ? (
           projectListProps.filteredProjects.length === 0 ? (
             <div className="px-4 py-12 text-center md:py-8">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg border border-border/70 bg-muted/50 md:mb-3">
@@ -776,6 +620,7 @@ export default function SidebarContent({
           <SidebarProjectList {...projectListProps} includeOffPagePins />
         )}
       </ScrollArea>
+      )}
 
       {!isRenamingOnMobile && (
         <SidebarFooter

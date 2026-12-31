@@ -354,7 +354,6 @@
   },
   "git": {
     "title": "Git Yapılandırması",
-    "description": "Commit'ler için git kimliğini yapılandır. Bu ayarlar git config --global ile genel olarak uygulanacak",
     "name": {
       "label": "Git Adı",
       "help": "Git commit'leri için adın"

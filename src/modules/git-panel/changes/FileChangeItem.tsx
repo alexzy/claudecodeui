@@ -63,14 +63,16 @@ export default function FileChangeItem({
           </button>
 
           <span
-            className={`flex-1 truncate ${isMobile ? 'text-xs' : 'text-sm'} cursor-pointer hover:text-primary hover:underline`}
+            className={`flex-1 truncate text-left ${isMobile ? 'text-xs' : 'text-sm'} cursor-pointer hover:text-primary hover:underline`}
             onClick={(event) => {
               event.stopPropagation();
               onOpenFile(filePath);
             }}
-            title={t('git:item.openFileTitle')}
+            title={`${filePath}\n${t('git:item.openFileTitle')}`}
+            // Where space is short the file name matters more than the folders before it.
+            dir={isMobile ? 'rtl' : undefined}
           >
-            {filePath}
+            <bdi dir="ltr">{filePath}</bdi>
           </span>
 
           <span className="flex items-center gap-1">
@@ -84,7 +86,7 @@ export default function FileChangeItem({
                 title={status === 'U' ? t('git:item.deleteUntrackedTitle') : t('git:item.discardChangesTitle')}
               >
                 <Trash2 className="h-3 w-3" />
-                {isMobile && <span>{status === 'U' ? t('git:item.deleteShort') : t('git:item.discardShort')}</span>}
+                {isMobile && <span className="hidden [@media(hover:none)]:inline">{status === 'U' ? t('git:item.deleteShort') : t('git:item.discardShort')}</span>}
               </button>
             )}
 

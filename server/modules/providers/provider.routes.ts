@@ -1172,6 +1172,7 @@ router.get(
 router.get('/search/sessions', asyncHandler(async (req: Request, res: Response) => {
   const query = parseSessionSearchQuery(req.query.q);
   const limit = parseSessionSearchLimit(req.query.limit);
+  const projectId = readOptionalQueryString(req.query.projectId);
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -1191,6 +1192,7 @@ router.get('/search/sessions', asyncHandler(async (req: Request, res: Response) 
     await sessionConversationsSearchService.search({
       query,
       limit,
+      projectId,
       signal: abortController.signal,
       onTitleResults: (titleResults) => {
         if (!closed) {

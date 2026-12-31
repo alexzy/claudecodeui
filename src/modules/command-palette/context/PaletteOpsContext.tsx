@@ -1,11 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useRef } from 'react';
 import type { MutableRefObject, ReactNode } from 'react';
 
+import type { FileOpenHandler } from '@/shared/types';
+
 export type PaletteOps = {
   openFile: (path: string) => void;
   // Opens a file in the editor side panel without changing the active tab
   // (used by in-chat file links so they behave like the inline edit view).
   openFileInEditor: (path: string, line?: number | null) => void;
+  // Opens an exact path in the editor side panel, optionally as a diff (used by
+  // the sidebar's Files and Git views, which already know the real path).
+  openWorkspaceFile: FileOpenHandler;
   // Directories cannot be read as text: they open in the file tree instead.
   openDirectory: (path: string) => void;
   openSettings: (tab?: string) => void;
@@ -22,6 +27,7 @@ const PaletteOpsContext = createContext<Registry | null>(null);
 const defaultOps: PaletteOps = {
   openFile: () => undefined,
   openFileInEditor: () => undefined,
+  openWorkspaceFile: () => undefined,
   openDirectory: () => undefined,
   openSettings: () => undefined,
   refreshProjects: () => undefined,
@@ -41,6 +47,8 @@ export function usePaletteOps(): PaletteOps {
       openFile: (path) => (ref?.current.openFile ?? defaultOps.openFile)(path),
       openFileInEditor: (path, line) =>
         (ref?.current.openFileInEditor ?? defaultOps.openFileInEditor)(path, line),
+      openWorkspaceFile: (path, diffInfo) =>
+        (ref?.current.openWorkspaceFile ?? defaultOps.openWorkspaceFile)(path, diffInfo),
       openDirectory: (path) => (ref?.current.openDirectory ?? defaultOps.openDirectory)(path),
       openSettings: (tab) => (ref?.current.openSettings ?? defaultOps.openSettings)(tab),
       refreshProjects: () => (ref?.current.refreshProjects ?? defaultOps.refreshProjects)(),
@@ -56,6 +64,7 @@ export function usePaletteOpsRegister(partial: Partial<PaletteOps>) {
   const {
     openFile,
     openFileInEditor,
+    openWorkspaceFile,
     openDirectory,
     openSettings,
     refreshProjects,
@@ -71,6 +80,7 @@ export function usePaletteOpsRegister(partial: Partial<PaletteOps>) {
     const prev = { ...registry };
     if (openFile) registry.openFile = openFile;
     if (openFileInEditor) registry.openFileInEditor = openFileInEditor;
+    if (openWorkspaceFile) registry.openWorkspaceFile = openWorkspaceFile;
     if (openDirectory) registry.openDirectory = openDirectory;
     if (openSettings) registry.openSettings = openSettings;
     if (refreshProjects) registry.refreshProjects = refreshProjects;
@@ -78,10 +88,11 @@ export function usePaletteOpsRegister(partial: Partial<PaletteOps>) {
     return () => {
       if (openFile && registry.openFile === openFile) registry.openFile = prev.openFile;
       if (openFileInEditor && registry.openFileInEditor === openFileInEditor) registry.openFileInEditor = prev.openFileInEditor;
+      if (openWorkspaceFile && registry.openWorkspaceFile === openWorkspaceFile) registry.openWorkspaceFile = prev.openWorkspaceFile;
       if (openDirectory && registry.openDirectory === openDirectory) registry.openDirectory = prev.openDirectory;
       if (openSettings && registry.openSettings === openSettings) registry.openSettings = prev.openSettings;
       if (refreshProjects && registry.refreshProjects === refreshProjects) registry.refreshProjects = prev.refreshProjects;
       if (insertComposerText && registry.insertComposerText === insertComposerText) registry.insertComposerText = prev.insertComposerText;
     };
-  }, [ref, openFile, openFileInEditor, openDirectory, openSettings, refreshProjects, insertComposerText]);
+  }, [ref, openFile, openFileInEditor, openWorkspaceFile, openDirectory, openSettings, refreshProjects, insertComposerText]);
 }

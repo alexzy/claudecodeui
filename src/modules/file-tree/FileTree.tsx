@@ -29,10 +29,12 @@ type FileTreeProps = {
   // Directory to reveal (from an in-chat `path/` reference): its ancestors are
   // expanded so the folder is visible without hunting through the tree.
   revealDirectory?: DirectoryRevealRequest | null;
+  /** Set in the desktop sidebar, where the tree starts with names only. */
+  isDocked?: boolean;
 };
 
-/** Exported through the file-tree barrel; the project-workspace module renders it as the Files sidebar tab. */
-export default function FileTree({ selectedProject, onFileOpen, revealDirectory }: FileTreeProps) {
+/** Exported through the file-tree barrel; the sidebar module docks it on desktop and the project-workspace module renders it as the mobile Files tab. */
+export default function FileTree({ selectedProject, onFileOpen, revealDirectory, isDocked = false }: FileTreeProps) {
   const { t } = useTranslation();
   const [selectedImage, setSelectedImage] = useState<FileTreeImageSelection | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -53,7 +55,7 @@ export default function FileTree({ selectedProject, onFileOpen, revealDirectory 
   }, [toast]);
 
   const { files, loading, error, refreshFiles } = useFileTreeData(selectedProject);
-  const { viewMode, changeViewMode } = useFileTreeViewMode();
+  const { viewMode, changeViewMode } = useFileTreeViewMode(isDocked);
   const { expandedDirs, toggleDirectory, expandDirectories, collapseAll } = useExpandedDirectories();
   const { searchQuery, setSearchQuery, filteredFiles } = useFileTreeSearch({
     files,
@@ -210,6 +212,7 @@ export default function FileTree({ selectedProject, onFileOpen, revealDirectory 
       )}
 
       <FileTreeHeader
+        showTitle={!isDocked}
         viewMode={viewMode}
         onViewModeChange={changeViewMode}
         searchQuery={searchQuery}

@@ -52,6 +52,7 @@ import browserUseRoutes from './modules/browser-use/browser-use.routes.js';
 import { assetsRoutes } from './modules/assets/index.js';
 import { fileTreeRoutes } from './modules/file-tree/index.js';
 import { worktreesRoutes } from './modules/worktrees/index.js';
+import { previewContentRoutes, previewLinksRoutes } from './modules/preview/index.js';
 import browserUseMcpRoutes from './modules/browser-use/browser-use-mcp.routes.js';
 import { browserUseService } from './modules/browser-use/browser-use.service.js';
 import { initializeDatabase, sessionsDb } from './modules/database/index.js';
@@ -215,6 +216,10 @@ app.use('/api/agent', parsePublicBody, agentRoutes);
 
 app.use('/api/voice', authenticateToken, parseAuthenticatedBody, voiceRoutes);
 
+// HTML previews: created while signed in, opened by anyone holding the link
+app.use('/api/previews', authenticateToken, parseAuthenticatedBody, previewLinksRoutes);
+app.use('/preview', previewContentRoutes);
+
 // Serve public files (like api-docs.html)
 app.use(express.static(path.join(APP_ROOT, 'public')));
 
@@ -310,7 +315,12 @@ const SERVER_PORT = Number.parseInt(process.env.SERVER_PORT || '3001', 10);
 const HOST = process.env.HOST || '0.0.0.0';
 const DISPLAY_HOST = getConnectableHost(HOST);
 const VITE_PORT = process.env.VITE_PORT || 5173;
-const LOCAL_SERVER_MARKER_PATH = path.join(os.homedir(), '.cloudcli', 'local-server.json');
+// Kept beside the database, so a second instance with its own database does not
+// overwrite the marker of the first. load-env always sets DATABASE_PATH.
+const LOCAL_SERVER_MARKER_PATH = path.join(
+    path.dirname(process.env.DATABASE_PATH || path.join(os.homedir(), '.cloudcli', 'auth.db')),
+    'local-server.json',
+);
 
 function getErrorCode(error: unknown): string | undefined {
     if (typeof error !== 'object' || error === null || !('code' in error)) {

@@ -8,6 +8,8 @@ import { cn } from '@/shared/utils';
 import type { FileTreeViewMode } from '@/shared/types';
 
 type FileTreeHeaderProps = {
+  /** Off in the sidebar, whose tab already says Files and whose width the toolbar needs. */
+  showTitle: boolean;
   viewMode: FileTreeViewMode;
   onViewModeChange: (mode: FileTreeViewMode) => void;
   searchQuery: string;
@@ -29,6 +31,7 @@ type FileTreeHeaderProps = {
 
 /** Rendered by FileTree to host the search box, view-mode switch and the create/upload/refresh/collapse actions. */
 export default function FileTreeHeader({
+  showTitle,
   viewMode,
   onViewModeChange,
   searchQuery,
@@ -56,11 +59,11 @@ export default function FileTreeHeader({
   };
 
   return (
-    <div className="space-y-2 border-b border-border px-3 pb-2 pt-3">
+    <div className={cn('space-y-2 border-b border-border pb-2', showTitle ? 'px-3 pt-3' : 'px-1 pt-1')}>
       {/* Title and Toolbar */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-foreground">{t('fileTree.files')}</h3>
-        <div className="flex items-center gap-0.5">
+        {showTitle && <h3 className="text-sm font-medium text-foreground">{t('fileTree.files')}</h3>}
+        <div className={cn('flex items-center', showTitle ? 'gap-0.5' : 'flex-1 flex-wrap justify-end [&_button]:w-6')}>
           {/* Action buttons */}
           {onUploadFiles && (
             <>
