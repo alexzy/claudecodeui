@@ -19,8 +19,8 @@ async function withServer(run: (baseUrl: string, userId: number, otherUserId: nu
   closeConnection();
   process.env.DATABASE_PATH = path.join(directory, 'auth.db');
   await initializeDatabase();
-  const userId = Number(userDb.createUser('pin-owner', 'unused-test-hash').id);
-  const otherUserId = Number(userDb.createUser('another-owner', 'unused-test-hash').id);
+  const userId = Number(userDb.createUser('pin-owner', 'unused-test-hash', 'admin').id);
+  const otherUserId = Number(userDb.createUser('another-owner', 'unused-test-hash', 'admin').id);
   sessionsDb.createAppSession('pin-target', 'codex', '/workspace/pins', 'Pin this session');
   const app = express().use(express.json());
   app.use((req, _res, next) => {
@@ -59,7 +59,7 @@ test('pins API uses authenticated ownership, serves complete summaries, and acce
     assert.ok(data.sessions[0]?.projectId);
     assert.match(String(data.sessions[0]?.lastActivity), /T.*Z$/);
     sessionsDb.createAppSession('recent-session', 'codex', '/workspace/pins', 'Recent session');
-    assert.equal(sessionsService.listRecentSessions(1, 0).conversations[0]?.sessionId, 'recent-session');
+    assert.equal(sessionsService.listRecentSessions(1, 0, { isAdmin: true, canAccessPath: () => true }).conversations[0]?.sessionId, 'recent-session');
     assert.equal(sessionsService.listPinnedSessions(userId)[0]?.sessionId, 'pin-target', 'pins are queried beyond the recent page');
     assert.deepEqual(sessionsService.listPinnedSessions(otherUserId), []);
     const list = await fetch(`${baseUrl}/pinned`, { headers: { 'x-test-user': String(userId) } });

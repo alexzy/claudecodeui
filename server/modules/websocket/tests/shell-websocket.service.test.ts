@@ -11,6 +11,12 @@ import { WebSocket } from 'ws';
 
 import { handleShellConnection } from '@/modules/websocket/services/shell-websocket.service.js';
 
+/** These tests are about the terminal itself; who may open one is tested in user-access.test.ts. */
+const fullAccess = () => ({
+  isAdmin: true, allowShell: true, allowBypass: true,
+  canAccessPath: () => true, canAccessProject: () => true, canAccessSession: () => true,
+});
+
 function createFakeSocket() {
   const socket = new EventEmitter() as EventEmitter & {
     readyState: number;
@@ -54,6 +60,7 @@ function createFakePty() {
 test('a stale socket close cannot detach the socket that replaced it', () => {
   const pty = createFakePty();
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => null,
     spawnPty: () => pty as never,
   };
@@ -91,6 +98,7 @@ test('shell output detects and normalizes a wrapped authentication URL', () => {
   const pty = createFakePty();
   const socket = createFakeSocket();
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => null,
     spawnPty: () => pty as never,
   };
@@ -126,6 +134,7 @@ test('shell output detects and normalizes a wrapped authentication URL', () => {
 test('bypassPermissions launches claude with --dangerously-skip-permissions', () => {
   const spawnedCommands: string[] = [];
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => null,
     spawnPty: (_shell: string, args: string | string[]) => {
       spawnedCommands.push(Array.isArray(args) ? args[args.length - 1] : args);
@@ -166,6 +175,7 @@ test('bypassPermissions launches claude with --dangerously-skip-permissions', ()
 test('bypassPermissions carries through to resumed claude sessions', () => {
   const spawnedCommands: string[] = [];
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => 'resumed-session-id',
     spawnPty: (_shell: string, args: string | string[]) => {
       spawnedCommands.push(Array.isArray(args) ? args[args.length - 1] : args);
@@ -200,6 +210,7 @@ test('a missing project directory is reported as an error frame and starts no pt
   const socket = createFakeSocket();
   let spawnCount = 0;
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => null,
     spawnPty: () => {
       spawnCount += 1;
@@ -239,6 +250,7 @@ type SpawnCall = { shell: string; args: string[]; command: string; env: Record<s
 function spawnRecorder(resumeSessionId: string | null = null, codexCommandLine: string[] | null = null) {
   const calls: SpawnCall[] = [];
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => resumeSessionId,
     resolveCodexCommandLine: () => codexCommandLine,
     spawnPty: (shell: string, args: string | string[], options?: { env?: Record<string, string | undefined> }) => {
@@ -797,6 +809,7 @@ function startShellWithMockedClock(t: TestContext) {
 
   const pty = createFakePty();
   const dependencies = {
+    getAccess: fullAccess,
     resolveProviderSessionId: () => null,
     spawnPty: () => pty as never,
   };

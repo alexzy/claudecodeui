@@ -13,7 +13,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
  * when the auth token is refreshed (which must not read as lost either).
  */
 
-type FakeAuth = { user: { id: number } | null; token: string | null; isLoading: boolean };
+type FakeAuth = { user: { id: number } | null; token: string | null; isLoading: boolean; refreshUser?: () => Promise<boolean> };
 
 // Mutable so a test can hand the provider a refreshed token or sign the user
 // out. `user` keeps one identity throughout; a fresh object would rebuild
@@ -37,7 +37,7 @@ class FakeWebSocket {
   readyState = FakeWebSocket.CONNECTING;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event: { code: number }) => void) | null = null;
   onerror: ((error: unknown) => void) | null = null;
 
   constructor(readonly url: string) {
@@ -50,7 +50,7 @@ class FakeWebSocket {
   // a swap that forgot to detach its handler would be caught.
   close() {
     this.readyState = FakeWebSocket.CLOSED;
-    this.onclose?.();
+    this.onclose?.({ code: 1005 });
   }
 
   serverOpens() {
@@ -59,9 +59,9 @@ class FakeWebSocket {
   }
 
   /** The network or the server ends the socket (or refuses the handshake). */
-  serverDrops() {
+  serverDrops(code = 1006) {
     this.readyState = FakeWebSocket.CLOSED;
-    this.onclose?.();
+    this.onclose?.({ code });
   }
 }
 
@@ -203,4 +203,28 @@ test('signing out while connected stops reporting a live connection', () => {
   assert.equal(socket(0).readyState, FakeWebSocket.CLOSED, 'the socket was closed on sign-out');
   assert.equal(lastStatus(), 'connecting');
   assert.equal(isConnected, false, 'isConnected no longer reports the closed socket as live');
+});
+
+test('a socket closed because the account changed reads the account again before it reconnects', async () => {
+  const refreshUser = vi.fn(async () => {
+    AUTH.current = { ...AUTH.current, user: { id: 1 } };
+    return true;
+  });
+  AUTH.current = { ...AUTH.current, refreshUser };
+  const view = renderProvider();
+  act(() => socket(0).serverOpens());
+
+  act(() => socket(0).serverDrops(1012));
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  assert.equal(refreshUser.mock.calls.length, 1);
+  // The changed user reconnects, not the timer, so there are never two sockets.
+  assert.equal(FakeWebSocket.instances.length, 1);
+  view.rerender(<WebSocketProvider><RecordStatus /></WebSocketProvider>);
+  assert.equal(FakeWebSocket.instances.length, 2);
+
+  // The server also closes this way when it restarts: then nothing answers yet.
+  refreshUser.mockImplementation(async () => false);
+  act(() => socket(1).serverDrops(1012));
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  assert.equal(FakeWebSocket.instances.length, 3);
 });

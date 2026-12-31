@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { EventEmitter, once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import test from 'node:test';
 
 import express from 'express';
 
-import { connectedClients } from '@/modules/websocket/index.js';
+import { closeConnection, initializeDatabase, userDb } from '@/modules/database/index.js';
+import { clientUserIds, connectedClients } from '@/modules/websocket/index.js';
 
 import { createTaskmasterRouter } from '../taskmaster.routes.js';
 
@@ -146,6 +150,13 @@ test('TaskMaster process errors use the endpoint failure response and settle onc
 });
 
 test('TaskMaster broadcasts reach only the tracked chat clients', async () => {
+  const previousDatabasePath = process.env.DATABASE_PATH;
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'taskmaster-'));
+  closeConnection();
+  process.env.DATABASE_PATH = path.join(directory, 'auth.db');
+  await initializeDatabase();
+  userDb.createUser('owner', 'hash', 'admin');
+
   const child = new EventEmitter() as EventEmitter & {
     stdin: PassThrough;
     stdout: PassThrough;
@@ -181,7 +192,9 @@ test('TaskMaster broadcasts reach only the tracked chat clients', async () => {
   await once(server, 'listening');
 
   connectedClients.add(chatClient as never);
+  clientUserIds.set(chatClient as never, 1);
   connectedClients.add(closingClient as never);
+  clientUserIds.set(closingClient as never, 1);
   try {
     const address = server.address() as AddressInfo;
     const response = await fetch(`http://127.0.0.1:${address.port}/api/taskmaster/init/project-1`, {
@@ -197,5 +210,9 @@ test('TaskMaster broadcasts reach only the tracked chat clients', async () => {
   } finally {
     connectedClients.clear();
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    closeConnection();
+    if (previousDatabasePath === undefined) delete process.env.DATABASE_PATH;
+    else process.env.DATABASE_PATH = previousDatabasePath;
+    await rm(directory, { recursive: true, force: true });
   }
 });

@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useAccountAccess } from '@/modules/auth';
 import type { Project,WorktreeInfo } from '@/shared/types';
 import { useWorktreesController } from '@/modules/git-panel/hooks/useWorktreesController';
 import MergeWorktreeModal from '@/modules/git-panel/modals/MergeWorktreeModal';
@@ -47,6 +48,7 @@ type WorktreeRowProps = {
 
 function WorktreeRow({ worktree, isMobile, isBusy, onOpen, onMerge, onRemove }: WorktreeRowProps) {
   const { t } = useTranslation();
+  const { isAdmin } = useAccountAccess();
   const branchLabel = worktree.branch
     ?? (worktree.headSha ? t('git:worktrees.detachedAt', { sha: worktree.headSha.slice(0, 7) }) : t('git:worktrees.detached'));
 
@@ -119,15 +121,15 @@ function WorktreeRow({ worktree, isMobile, isBusy, onOpen, onMerge, onRemove }: 
           <Check className="h-4 w-4 text-primary" />
         ) : (
           <>
-            <button
+            {isAdmin && <button
               onClick={onOpen}
               className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               title={t('git:worktrees.switchTo', { name: branchLabel })}
             >
               <ArrowRightLeft className="h-3 w-3" />
               {t('git:worktrees.open')}
-            </button>
-            {!worktree.isMain && (
+            </button>}
+            {isAdmin && !worktree.isMain && (
               <>
                 <button
                   onClick={onMerge}
@@ -170,6 +172,8 @@ export default function WorktreesView({
   onProjectsRefresh,
 }: WorktreesViewProps) {
   const { t } = useTranslation();
+  // Worktrees live in folders beside the project, outside what a member was given.
+  const { isAdmin } = useAccountAccess();
   const {
     worktreeData,
     isLoading,
@@ -216,6 +220,7 @@ export default function WorktreesView({
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
+          {isAdmin && (
           <button
             onClick={() => setShowNewWorktreeModal(true)}
             disabled={!worktreeData}
@@ -224,6 +229,7 @@ export default function WorktreesView({
             <Plus className="h-3.5 w-3.5" />
             {t('git:worktrees.newWorktree')}
           </button>
+          )}
         </div>
       </div>
 
@@ -265,6 +271,7 @@ export default function WorktreesView({
                 {t('git:worktrees.explainerDescription')}
               </p>
             </div>
+            {isAdmin && (
             <button
               onClick={() => setShowNewWorktreeModal(true)}
               disabled={!worktreeData}
@@ -273,6 +280,7 @@ export default function WorktreesView({
               <Plus className="h-3.5 w-3.5" />
               {t('git:worktrees.createFirst')}
             </button>
+            )}
           </div>
         )}
       </div>

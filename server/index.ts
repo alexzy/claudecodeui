@@ -27,6 +27,7 @@ import {
     authRoutes,
     validateApiKey,
 } from './modules/auth/index.js';
+import { accountsRoutes, enforceAccountAccess } from './modules/access/index.js';
 import { taskmasterRoutes } from './modules/taskmaster/index.js';
 import { commandsRoutes } from './modules/commands/index.js';
 import { settingsRoutes } from './modules/settings/index.js';
@@ -150,6 +151,9 @@ function createBodyParsers(limit: string) {
 // check credentials themselves get a small cap instead.
 const parseAuthenticatedBody = createBodyParsers('50mb');
 const parsePublicBody = createBodyParsers('1mb');
+// Every signed-in endpoint goes through this one list: what an account may not
+// do is refused before the feature's own routes see the request.
+const signedIn = [authenticateToken, ...parseAuthenticatedBody, enforceAccountAccess];
 
 // Public health check endpoint (no authentication required)
 app.get('/health', (req, res) => {
@@ -168,56 +172,58 @@ app.use('/api', validateApiKey);
 app.use('/api/auth', parsePublicBody, authRoutes);
 
 // File Tree API Routes (protected)
-app.use('/api/file-tree', authenticateToken, parseAuthenticatedBody, fileTreeRoutes);
+app.use('/api/file-tree', ...signedIn, fileTreeRoutes);
 
 // Projects API Routes (protected)
-app.use('/api/projects', authenticateToken, parseAuthenticatedBody, projectModuleRoutes);
+app.use('/api/projects', ...signedIn, projectModuleRoutes);
 
 // Chat attachment upload/serving (global ~/.cloudcli/assets store, protected)
-app.use('/api/assets', authenticateToken, parseAuthenticatedBody, assetsRoutes);
+app.use('/api/assets', ...signedIn, assetsRoutes);
 
 // Git API Routes (protected)
-app.use('/api/git', authenticateToken, parseAuthenticatedBody, gitRoutes);
+app.use('/api/git', ...signedIn, gitRoutes);
 
 // Git worktree management (protected)
-app.use('/api/worktrees', authenticateToken, parseAuthenticatedBody, worktreesRoutes);
+app.use('/api/worktrees', ...signedIn, worktreesRoutes);
 
 // TaskMaster API Routes (protected)
-app.use('/api/taskmaster', authenticateToken, parseAuthenticatedBody, taskmasterRoutes);
+app.use('/api/taskmaster', ...signedIn, taskmasterRoutes);
 
 // Commands API Routes (protected)
-app.use('/api/commands', authenticateToken, parseAuthenticatedBody, commandsRoutes);
+app.use('/api/commands', ...signedIn, commandsRoutes);
 
 // Settings API Routes (protected)
-app.use('/api/settings', authenticateToken, parseAuthenticatedBody, settingsRoutes);
+app.use('/api/settings', ...signedIn, settingsRoutes);
 
-app.use('/api/system', authenticateToken, parseAuthenticatedBody, systemRoutes);
+app.use('/api/system', ...signedIn, systemRoutes);
 
-app.use('/api/notifications', authenticateToken, parseAuthenticatedBody, notificationRoutes);
+app.use('/api/notifications', ...signedIn, notificationRoutes);
 
 // User API Routes (protected)
-app.use('/api/user', authenticateToken, parseAuthenticatedBody, userRoutes);
+app.use('/api/user', ...signedIn, userRoutes);
 
 // Plugins API Routes (protected)
-app.use('/api/plugins', authenticateToken, parseAuthenticatedBody, pluginsRoutes);
+app.use('/api/plugins', ...signedIn, pluginsRoutes);
 
 // Browser MCP bridge API (local token protected)
 app.use('/api/browser-use-mcp', parsePublicBody, browserUseMcpRoutes);
 
 // Browser API Routes (protected)
-app.use('/api/browser-use', authenticateToken, parseAuthenticatedBody, browserUseRoutes);
+app.use('/api/browser-use', ...signedIn, browserUseRoutes);
 
 // Unified provider MCP routes (protected)
-app.use('/api/providers', authenticateToken, parseAuthenticatedBody, providerRoutes);
-app.use('/api/scheduled-messages', authenticateToken, parseAuthenticatedBody, scheduledMessagesRoutes);
+app.use('/api/providers', ...signedIn, providerRoutes);
+app.use('/api/scheduled-messages', ...signedIn, scheduledMessagesRoutes);
 
 // Agent API Routes (uses API key authentication)
 app.use('/api/agent', parsePublicBody, agentRoutes);
 
-app.use('/api/voice', authenticateToken, parseAuthenticatedBody, voiceRoutes);
+app.use('/api/admin/users', ...signedIn, accountsRoutes);
+
+app.use('/api/voice', ...signedIn, voiceRoutes);
 
 // HTML previews: created while signed in, opened by anyone holding the link
-app.use('/api/previews', authenticateToken, parseAuthenticatedBody, previewLinksRoutes);
+app.use('/api/previews', ...signedIn, previewLinksRoutes);
 app.use('/preview', previewContentRoutes);
 
 // Serve public files (like api-docs.html)

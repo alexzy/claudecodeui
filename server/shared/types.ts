@@ -49,6 +49,34 @@ export type AuthenticatedWebSocketUser = {
 };
 
 /**
+ * What kind of account a user has. An `admin` may do everything; a `member`
+ * works only in the folders granted to it, and gets the Shell and the
+ * permission bypass only when an administrator turned them on.
+ */
+export type AccountRole = 'admin' | 'member';
+
+/**
+ * What one account may do, read from the database when it is asked for.
+ *
+ * Ask for it again on every request or message instead of keeping it: an
+ * administrator can change it at any time. Every check answers `false` for an
+ * unknown or disabled account.
+ */
+export type AccountAccess = {
+  isAdmin: boolean;
+  /** May open a terminal: the Raw view and the terminal panel. */
+  allowShell: boolean;
+  /** May run a provider without being asked to approve its actions. */
+  allowBypass: boolean;
+  /** Follows symlinks, so a link inside a granted folder does not lead out of it. */
+  canAccessPath(targetPath: string | null | undefined): boolean;
+  /** Takes a project id, or `<project id>/<path>` as the Git endpoints do. */
+  canAccessProject(projectReference: string): boolean;
+  /** An unknown session is refused to members. */
+  canAccessSession(sessionId: string): boolean;
+};
+
+/**
  * HTTP upgrade request shape after websocket authentication succeeds.
  *
  * `verifyClient` populates `request.user` with the authenticated payload, and

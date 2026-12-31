@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { getAccountAccess } from '@/modules/access/index.js';
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
 import { generateDisplayName } from '@/modules/projects/index.js';
 import { broadcastToConnectedClients } from '@/modules/websocket/services/websocket-state.service.js';
@@ -65,31 +66,37 @@ async function buildSessionUpsertedEvent(
   };
 }
 
+/** Only accounts that may open the session's project hear of it. */
+function canSeeEvent(event: SessionUpsertedEvent): (userId: string | number | null) => boolean {
+  return (userId) => getAccountAccess(userId).canAccessSession(event.sessionId);
+}
+
 /** Announces one session. Used by the chat run registry when a run reports its provider-native id. */
 export async function broadcastSessionUpserted(sessionIdOrProviderSessionId: string): Promise<void> {
   const event = await buildSessionUpsertedEvent(sessionIdOrProviderSessionId);
   if (event) {
-    broadcastToConnectedClients(JSON.stringify(event));
+    broadcastToConnectedClients(JSON.stringify(event), canSeeEvent(event));
   }
 }
 
 /**
  * Announces a batch of sessions. Used by the providers module's sessions
- * watcher, whose debounced flush can carry dozens of ids at once — the client
- * set is walked once for the whole batch rather than once per session.
+ * watcher, whose debounced flush can carry dozens of ids at once.
  */
 export async function broadcastSessionUpsertedBatch(
   sessionIds: Iterable<string>,
 ): Promise<void> {
-  const payloads: string[] = [];
+  const events: SessionUpsertedEvent[] = [];
   for (const sessionId of sessionIds) {
     const event = await buildSessionUpsertedEvent(sessionId);
     if (event) {
-      payloads.push(JSON.stringify(event));
+      events.push(event);
     }
   }
 
-  broadcastToConnectedClients(payloads);
+  for (const event of events) {
+    broadcastToConnectedClients(JSON.stringify(event), canSeeEvent(event));
+  }
 }
 
 /** @internal Exported for the broadcast tests, which assert the payload shape directly. */

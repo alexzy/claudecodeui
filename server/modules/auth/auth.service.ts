@@ -1,3 +1,4 @@
+import type { AccountRole } from '@/shared/types.js';
 import { AppError } from '@/shared/utils.js';
 
 type AuthUser = {
@@ -7,13 +8,21 @@ type AuthUser = {
 
 type AuthLoginUser = AuthUser & { password_hash: string };
 
+/** The account columns that decide what the interface offers; the server checks each request itself. */
+type AuthAccountColumns = { role?: AccountRole; allow_shell?: number; allow_bypass?: number };
+
 type AuthDependencies = {
   users: {
     hasUsers(): boolean;
     createUser(username: string, passwordHash: string): AuthUser;
     getUserByUsername(username: string): AuthLoginUser | undefined;
     updateLastLogin(userId: number): void;
+    getUserById(userId: number): AuthUser | undefined;
+    getPasswordHash(userId: number): string | undefined;
+    updatePassword(userId: number, passwordHash: string): void;
   };
+  /** Closes what the account still has open under its old login. */
+  announceAccountChange(userId: number): void;
   transaction: {
     begin(): void;
     commit(): void;
@@ -33,6 +42,18 @@ function isUniqueConstraintError(error: unknown): boolean {
     && error !== null
     && 'code' in error
     && error.code === 'SQLITE_CONSTRAINT_UNIQUE';
+}
+
+/** The user as the client sees it: no password hash, and its permissions under readable names. */
+function describeUser(user: AuthUser & AuthAccountColumns) {
+  const isAdmin = user.role === 'admin';
+  return {
+    id: user.id,
+    username: user.username,
+    role: user.role ?? 'member',
+    allowShell: isAdmin || Boolean(user.allow_shell),
+    allowBypass: isAdmin || Boolean(user.allow_bypass),
+  };
 }
 
 /**
@@ -68,7 +89,7 @@ export function createAuthService(dependencies: AuthDependencies) {
       dependencies.transaction.begin();
       try {
         if (dependencies.users.hasUsers()) {
-          throw new AppError('User already exists. This is a single-user system.', {
+          throw new AppError('An account already exists. Ask an administrator for one.', {
             code: 'AUTH_USER_ALREADY_CONFIGURED',
             statusCode: 403,
           });
@@ -82,7 +103,7 @@ export function createAuthService(dependencies: AuthDependencies) {
 
         return {
           success: true,
-          user: { id: user.id, username: user.username },
+          user: describeUser({ ...user, role: 'admin' }),
           token,
         };
       } catch (error) {
@@ -121,13 +142,31 @@ export function createAuthService(dependencies: AuthDependencies) {
       dependencies.users.updateLastLogin(numericUserId(user.id));
       return {
         success: true,
-        user: { id: user.id, username: user.username },
+        user: describeUser(user),
         token: dependencies.generateToken(user),
       };
     },
 
+    /** Replaces the user's own password. Every login made with the old one ends; the caller gets a new one. */
+    async changePassword(userId: number, currentPassword: unknown, newPassword: unknown) {
+      const passwordHash = dependencies.users.getPasswordHash(userId);
+      if (typeof currentPassword !== 'string' || !passwordHash
+        || !(await dependencies.comparePassword(currentPassword, passwordHash))) {
+        // Not a 401: the client takes that for an ended session.
+        throw new AppError('The current password is wrong.', { code: 'AUTH_CURRENT_PASSWORD_WRONG', statusCode: 400 });
+      }
+      if (typeof newPassword !== 'string' || newPassword.length < 6) {
+        throw new AppError('The new password must be at least 6 characters.', {
+          code: 'AUTH_CREDENTIALS_TOO_SHORT', statusCode: 400,
+        });
+      }
+      dependencies.users.updatePassword(userId, await dependencies.hashPassword(newPassword));
+      dependencies.announceAccountChange(userId);
+      return { token: dependencies.generateToken(dependencies.users.getUserById(userId) as AuthUser) };
+    },
+
     getCurrentUser(user: unknown) {
-      return { user };
+      return { user: describeUser(user as AuthUser & AuthAccountColumns) };
     },
 
     refreshSession(user: unknown) {

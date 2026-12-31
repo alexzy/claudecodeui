@@ -3,7 +3,7 @@ import type { i18n as I18n } from 'i18next';
 import { twMerge } from 'tailwind-merge';
 
 import { PLUGIN_TRANSLATION_KEYS } from '@/shared/constants';
-import type { Plugin, Project, ProjectSession, QuickSettingsTab, SlashCommand } from '@/shared/types';
+import type { AccountCapabilities, Plugin, Project, ProjectSession, QuickSettingsTab, SettingsMainTab, SlashCommand } from '@/shared/types';
 
 //----------------- DEPLOYMENT MODE ------------
 
@@ -280,6 +280,21 @@ export const getQuickSettingsTabId = (tab: QuickSettingsTab): string => `quick-s
 
 /** DOM id of the tabpanel a quick settings tab controls; pairs with `getQuickSettingsTabId`. */
 export const getQuickSettingsTabPanelId = (tab: QuickSettingsTab): string => `quick-settings-tabpanel-${tab}`;
+
+// ---------------------------
+
+//----------------- SETTINGS NAVIGATION ------------
+
+/** Settings of the server itself, which the server lets only administrators read or change. */
+const ADMIN_SETTINGS_TABS: ReadonlySet<SettingsMainTab> = new Set(['users', 'git', 'api', 'browser', 'plugins']);
+
+/** Whether an account gets a settings tab; the settings dialog and the command palette both list tabs by it. */
+export function canOpenSettingsTab(tab: SettingsMainTab, { isAdmin, allowBypass }: AccountCapabilities): boolean {
+  if (tab === 'users' || tab === 'account') return !IS_PLATFORM && (isAdmin || tab === 'account');
+  // All a member can set there is what agents may do without asking.
+  if (tab === 'agents') return allowBypass;
+  return isAdmin || !ADMIN_SETTINGS_TABS.has(tab);
+}
 
 // ---------------------------
 

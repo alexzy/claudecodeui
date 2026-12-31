@@ -1,6 +1,7 @@
+import { getAccountAccess } from '@/modules/access/index.js';
 import { scheduledMessagesDb, sessionsDb } from '@/modules/database/index.js';
 import type { ScheduledMessageRow } from '@/modules/database/index.js';
-import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
+import { broadcastToConnectedClients } from '@/modules/websocket/index.js';
 import { AppError } from '@/shared/utils.js';
 
 /** How far ahead a message may be scheduled. Beyond this it is almost certainly a mistake. */
@@ -31,7 +32,7 @@ function readOptions(raw: string): Record<string, unknown> {
 }
 
 /**
- * Tells every open chat socket that one session's scheduled messages changed,
+ * Tells every open chat socket that may see the session that one session's scheduled messages changed,
  * so a composer showing that session's banner reads the list again.
  *
  * Called on every change: scheduled, cancelled, sent and failed. Without it the
@@ -54,17 +55,12 @@ export function announceScheduledMessagesChanged(sessionId: string): void {
     timestamp: new Date().toISOString(),
   });
 
-  connectedClients.forEach((client) => {
-    if (client.readyState !== WS_OPEN_STATE) {
-      return;
-    }
-    try {
-      client.send(frame);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('[ScheduledMessages] Failed to announce a change', { sessionId, error: message });
-    }
-  });
+  try {
+    broadcastToConnectedClients(frame, (userId) => getAccountAccess(userId).canAccessSession(sessionId));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('[ScheduledMessages] Failed to announce a change', { sessionId, error: message });
+  }
 }
 
 export function toScheduledMessage(row: ScheduledMessageRow): ScheduledMessage {

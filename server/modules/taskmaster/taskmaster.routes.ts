@@ -13,7 +13,8 @@ import path from 'path';
 
 import express from 'express';
 
-import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
+import { getAccountAccess } from '@/modules/access/index.js';
+import { broadcastToConnectedClients } from '@/modules/websocket/index.js';
 
 import type { createTaskmasterService } from './taskmaster.service.js';
 // cross-spawn: drop-in spawn with Windows .cmd/PATHEXT resolution — required
@@ -33,8 +34,7 @@ type TaskmasterRouterDependencies = {
  * `wss.clients` set instead delivered them to every `/shell`, `/plugin-ws` and
  * `/desktop-notifications` socket as well, where they were parsed and dropped —
  * and, on `/plugin-ws`, handed to third-party plugin frontends that have no
- * business seeing them. `connectedClients` is the `/ws`-only set every other
- * broadcast in the server already uses.
+ * business seeing them. `broadcastToConnectedClients` reaches `/ws` only.
  */
 function broadcastTaskMasterUpdate(type, projectId, payloadKey, payload) {
     if (!projectId) return;
@@ -44,9 +44,7 @@ function broadcastTaskMasterUpdate(type, projectId, payloadKey, payload) {
         ...(payload === undefined ? {} : { [payloadKey]: payload }),
         timestamp: new Date().toISOString(),
     });
-    connectedClients.forEach((client) => {
-        if (client.readyState === WS_OPEN_STATE) client.send(message);
-    });
+    broadcastToConnectedClients(message, (userId) => getAccountAccess(userId).canAccessProject(projectId));
 }
 
 function broadcastTaskMasterProjectUpdate(projectId, taskMasterData) {

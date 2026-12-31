@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
 
+import { getAccountAccess } from '@/modules/access/index.js';
 import { handleShellConnection } from '@/modules/websocket/services/shell-websocket.service.js';
 import {
   broadcastToConnectedClients,
@@ -41,7 +42,7 @@ test('a broadcast reaches only the accounts allowed to receive it', () => {
     assert.deepEqual(refused.frames, []);
     assert.deepEqual(unknown.frames, []);
 
-    broadcastToConnectedClients('public');
+    broadcastToConnectedClients('public', () => true);
     assert.deepEqual(refused.frames, ['public']);
   } finally {
     connectedClients.clear();
@@ -53,7 +54,7 @@ test('a refused account can neither start a terminal nor attach to a running one
   let emitExit = () => undefined as void;
   const dependencies = {
     resolveProviderSessionId: () => null,
-    canOpenShell: (user: { id?: string | number } | undefined) => user?.id === 1,
+    getAccess: (userId: unknown) => ({ ...getAccountAccess(null), allowShell: userId === 1, canAccessPath: () => true, canAccessSession: () => true }),
     spawnPty: () => {
       started += 1;
       return {

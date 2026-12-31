@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Archive, Folder, MessageSquare, Plus } from 'lucide-react';
 
+import { useAccountAccess } from '@/modules/auth';
 import type { ArchivedProjectListItem, Project } from '@/shared/types';
 import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
 import { ScrollArea } from '@/shared/ui';
@@ -57,6 +58,7 @@ export default function SidebarDesktopTree({
 }: SidebarDesktopTreeProps) {
   const { t, onProjectSelect, onSessionSelect, getProjectSessions, isProjectExpanded, onToggleProject } = listProps;
   const { sidebarRequest } = useWorkspaceLayout();
+  const { isAdmin } = useAccountAccess();
   // Projects is where one starts, so it is open on every load; Conversations is not.
   const [isProjectsOpen, setIsProjectsOpen] = useState(true);
   // Lists the archive in place of the active projects.
@@ -127,7 +129,7 @@ export default function SidebarDesktopTree({
             actions={(
               <>
                 <SidebarIconButton icon={Archive} label={archiveLabel} isPressed={showsArchive} onClick={() => setShowsArchive(!showsArchive)} />
-                <SidebarIconButton icon={Plus} label={t('tooltips.createProject')} onClick={onCreateProject} />
+                {isAdmin && <SidebarIconButton icon={Plus} label={t('tooltips.createProject')} onClick={onCreateProject} />}
               </>
             )}
           />

@@ -49,6 +49,16 @@ export function createAuthRouter(
     res.json(service.refreshSession((req as AuthenticatedRequest).user));
   });
 
+  router.post('/password', authenticateToken, async (req, res, next) => {
+    try {
+      const body = req.body as { currentPassword?: unknown; newPassword?: unknown };
+      const userId = Number(((req as AuthenticatedRequest).user as { id: number }).id);
+      res.json(await service.changePassword(userId, body?.currentPassword, body?.newPassword));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.post('/logout', authenticateToken, (_req, res) => {
     res.json(service.logout());
   });

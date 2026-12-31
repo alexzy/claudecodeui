@@ -15,6 +15,7 @@ import {
   SESSION_PINS_TABLE_SCHEMA_SQL,
   USER_PREFERENCES_TABLE_SCHEMA_SQL,
   USER_NOTIFICATION_PREFERENCES_TABLE_SCHEMA_SQL,
+  USER_PROJECT_ACCESS_TABLE_SCHEMA_SQL,
   VAPID_KEYS_TABLE_SCHEMA_SQL,
 } from '@/modules/database/schema.js';
 
@@ -529,6 +530,25 @@ const ensureProjectsForSessionPaths = (db: Database): void => {
   `);
 };
 
+/**
+ * Adds what tells an administrator from a member.
+ *
+ * Accounts from before roles existed could do everything, so they become
+ * administrators; the column's own default is the restricted role.
+ */
+const addAccountAccessColumns = (db: Database): void => {
+  const columnNames = getTableInfo(db, 'users').map((column) => column.name);
+  if (!columnNames.includes('role')) {
+    db.transaction(() => {
+      db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'member'");
+      db.exec("UPDATE users SET role = 'admin'");
+    })();
+  }
+  addColumnToTableIfNotExists(db, 'users', columnNames, 'allow_shell', 'BOOLEAN NOT NULL DEFAULT 0');
+  addColumnToTableIfNotExists(db, 'users', columnNames, 'allow_bypass', 'BOOLEAN NOT NULL DEFAULT 0');
+  addColumnToTableIfNotExists(db, 'users', columnNames, 'token_version', 'INTEGER NOT NULL DEFAULT 0');
+};
+
 export const runMigrations = (db: Database) => {
   try {
     const usersTableInfo = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
@@ -543,6 +563,9 @@ export const runMigrations = (db: Database) => {
       'has_completed_onboarding',
       'BOOLEAN DEFAULT 0'
     );
+
+    addAccountAccessColumns(db);
+    db.exec(USER_PROJECT_ACCESS_TABLE_SCHEMA_SQL);
 
     db.exec(APP_CONFIG_TABLE_SCHEMA_SQL);
     db.exec(USER_NOTIFICATION_PREFERENCES_TABLE_SCHEMA_SQL);

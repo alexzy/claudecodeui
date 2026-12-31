@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ShieldAlertIcon } from 'lucide-react';
 
+import { useAccountAccess } from '@/modules/auth';
 import type { PendingPermissionRequest } from '@/shared/types';
 import { buildClaudeToolPermissionEntry, formatToolInputForDisplay } from '@/modules/chat/utils/chatPermissions';
 import { getClaudeSettings } from '@/modules/chat/utils/chatStorage';
@@ -62,6 +63,7 @@ function ToolPermissionRequest({
   handleGrantToolPermission,
 }: ToolPermissionRequestProps) {
   const { t } = useTranslation();
+  const { allowBypass } = useAccountAccess();
   // What the user typed for the agent to do instead; sent with Deny only.
   const [denyReason, setDenyReason] = useState('');
   // When the reason field last finished an IME composition. Safari ends the
@@ -179,7 +181,8 @@ function ToolPermissionRequest({
         <ConfirmationAction variant="outline" onClick={deny}>
           Deny
         </ConfirmationAction>
-        {alwaysPatterns ? (
+        {/* Remembering answers later requests unseen, which takes the right to skip approvals. */}
+        {!allowBypass ? null : alwaysPatterns ? (
           <ConfirmationAction
             variant="outline"
             onClick={() => handlePermissionDecision(request.requestId, { allow: true, rememberEntry: 'always' })}

@@ -113,7 +113,7 @@ async function withSession(
   await initializeDatabase();
   try {
     // A real user row: notification preferences reference it.
-    const userId = Number(userDb.createUser('triage', 'not-a-real-hash').id);
+    const userId = Number(userDb.createUser('triage', 'not-a-real-hash', 'admin').id);
     const projectPath = await setup.pickProjectPath(tempDirectory);
     if (setup.transcriptRows) {
       const transcriptPath = path.join(tempDirectory, `${SESSION_ID}.jsonl`);

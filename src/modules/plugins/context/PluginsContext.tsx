@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useAccountAccess } from '@/modules/auth';
 import { api, readApiErrorMessage } from '@/shared/api';
 import type { Plugin } from '@/shared/types';
 import { invalidateToolRendererModules } from '@/modules/plugins/tool-renderers/loadToolRendererModule';
@@ -35,11 +36,17 @@ const NO_PLUGINS: Plugin[] = [];
 
 /** Mounted by the app root so the plugins and project-workspace modules can read and mutate installed plugins through usePlugins. */
 export function PluginsProvider({ children }: { children: ReactNode }) {
+  const { isAdmin } = useAccountAccess();
   const [plugins, setPlugins] = useState<Plugin[]>([]);
   const [loading, setLoading] = useState(true);
   const [pluginsError, setPluginsError] = useState<string | null>(null);
 
   const refreshPlugins = useCallback(async () => {
+    if (!isAdmin) {
+      setPlugins([]);
+      setLoading(false);
+      return;
+    }
     try {
       const res = await api.plugins.list();
       if (res.ok) {
@@ -63,7 +70,7 @@ export function PluginsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     void refreshPlugins();

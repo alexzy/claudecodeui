@@ -1,13 +1,14 @@
-import { spawn as spawnChildProcess } from 'node:child_process';
+import { execFile, spawn as spawnChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 import spawn from 'cross-spawn';
 import type { Router } from 'express';
 
 import { appConfigDb } from '@/modules/database/index.js';
-import { IS_PLATFORM } from '@/shared/utils.js';
+import { AppError, IS_PLATFORM } from '@/shared/utils.js';
 
 import { createKeepAwakeService } from './keep-awake.service.js';
 import { createSystemRouter } from './system.routes.js';
@@ -49,6 +50,17 @@ function runShellCommand(
       resolve({ exitCode, output, errorOutput });
     });
   });
+}
+
+/** The committed source of this server: what AGPL-3.0 lets everyone who uses it over a network ask for. */
+async function createSourceArchive(appRoot: string): Promise<Buffer> {
+  if (!fs.existsSync(path.join(appRoot, '.git'))) {
+    throw new AppError('This installation does not include its source.', { code: 'SOURCE_UNAVAILABLE', statusCode: 404 });
+  }
+  const { stdout } = await promisify(execFile)('git', ['archive', '--format=tar.gz', 'HEAD'], {
+    cwd: appRoot, encoding: 'buffer', maxBuffer: 256 * 1024 * 1024,
+  });
+  return stdout;
 }
 
 /** app_config key holding the keep-awake setting as `{ "enabled": boolean }`. */
@@ -123,5 +135,5 @@ export function createSystemModule(options: SystemModuleOptions): Router {
     logError: (message, detail) => console.error(message, detail ?? ''),
   });
 
-  return createSystemRouter(systemUpdateService, keepAwakeService);
+  return createSystemRouter(systemUpdateService, keepAwakeService, () => createSourceArchive(options.appRoot));
 }

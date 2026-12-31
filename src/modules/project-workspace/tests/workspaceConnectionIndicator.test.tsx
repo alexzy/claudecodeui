@@ -20,6 +20,7 @@ const AUTH = { user: { id: 1 }, token: 'token', isLoading: false };
 
 vi.mock('@/modules/auth', () => ({
   useAuth: () => AUTH,
+  useAccountAccess: () => ({ isAdmin: true, allowShell: true, allowBypass: true }),
 }));
 
 vi.mock('@/modules/plugins', () => ({
@@ -37,7 +38,7 @@ class FakeWebSocket {
   readyState = FakeWebSocket.CONNECTING;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event: { code: number }) => void) | null = null;
   onerror: ((error: unknown) => void) | null = null;
 
   constructor(readonly url: string) {
@@ -57,7 +58,7 @@ class FakeWebSocket {
 
   serverDrops() {
     this.readyState = FakeWebSocket.CLOSED;
-    this.onclose?.();
+    this.onclose?.({ code: 1006 });
   }
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, ChevronRight, Copy, Edit3, Folder, GitBranch, MessageSquare, RotateCcw, Star, Terminal, Trash2, X } from 'lucide-react';
 
+import { useAccountAccess } from '@/modules/auth';
 import type { ArchivedSessionListItem, ConversationSelectHandler, Project, SidebarProjectListProps } from '@/shared/types';
 import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
 import { cn, copyTextToClipboard } from '@/shared/utils';
@@ -40,6 +41,7 @@ export default function SidebarProjectNode({
 }: SidebarProjectNodeProps) {
   const { selectedProject, activeRename, activeSessions, backgroundSessionIds, attentionSessionIds, t } = listProps;
   const { projectId } = project;
+  const { isAdmin, allowShell } = useAccountAccess();
   const { isViewOpen, toggleView, isTerminalOpen, toggleTerminal } = useWorkspaceLayout();
   // Shows a tick in place of the copy icon for a moment, the only sign that copying worked.
   const [hasCopied, setHasCopied] = useState(false);
@@ -93,7 +95,8 @@ export default function SidebarProjectNode({
             isSelected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/60',
           )}
         >
-          {isArchived ? (
+          {/* Project names, stars and the archive are shared by every account, so only administrators change them. */}
+          {isArchived || !isAdmin ? (
             <Folder className="mx-1.5 h-3 w-3 shrink-0 text-muted-foreground" />
           ) : (
             <button
@@ -142,7 +145,7 @@ export default function SidebarProjectNode({
                   <span role="img" aria-label={status.label} title={status.label} className={cn('ml-1 h-2 w-2 shrink-0 animate-pulse rounded-full', status.color)} />
                 )}
               </button>
-              {isArchived ? (
+              {!isAdmin ? null : isArchived ? (
                 <SidebarIconButton
                   icon={RotateCcw}
                   label={t('archived.restoreProject', 'Restore workspace')}
@@ -185,7 +188,9 @@ export default function SidebarProjectNode({
               <span dir="rtl" className="min-w-0 truncate"><bdi dir="ltr">{project.fullPath}</bdi></span>
               {hasCopied ? <Check className="h-3 w-3 shrink-0 text-green-600" /> : <Copy className="h-3 w-3 shrink-0 opacity-60" />}
             </button>
-            <SidebarIconButton icon={Terminal} label={terminalLabel} isPressed={isTerminalHere} onClick={handleTerminalClick} />
+            {allowShell && (
+              <SidebarIconButton icon={Terminal} label={terminalLabel} isPressed={isTerminalHere} onClick={handleTerminalClick} />
+            )}
           </div>
 
           <SidebarSectionRow

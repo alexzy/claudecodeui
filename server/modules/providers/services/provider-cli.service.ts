@@ -172,7 +172,7 @@ type ProviderCliServiceDependencies = {
 
 const defaultDependencies: ProviderCliServiceDependencies = {
   resolveProvider: (provider) => providerRegistry.resolveProvider(provider),
-  listBusyProviders: async () => (await sessionsService.listRunningSessions()).map((session) => session.provider),
+  listBusyProviders: async () => (await sessionsService.listRunningSessions(null)).map((session) => session.provider),
   fetch: (input, init) => fetch(input, init),
   platformMode: IS_PLATFORM,
   now: () => Date.now(),

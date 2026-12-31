@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
+import { getAccountAccess } from '@/modules/access/index.js';
 import { projectsDb, sessionPinsDb, sessionsDb } from '@/modules/database/index.js';
 import { broadcastSessionUpserted, chatRunRegistry } from '@/modules/websocket/index.js';
 import { providerRegistry } from '@/modules/providers/provider.registry.js';
@@ -9,6 +10,7 @@ import { listBusyClaudeCliSessions } from '@/modules/providers/services/claude-c
 import { providerCapabilitiesService } from '@/modules/providers/services/provider-capabilities.service.js';
 import { sessionHistoryCache } from '@/modules/providers/services/session-history-cache.service.js';
 import type {
+  AccountAccess,
   BackgroundTaskSummary,
   ClearedContextSegment,
   FetchHistoryOptions,
@@ -361,6 +363,13 @@ async function readCurrentContextHistory(
   };
 }
 
+/** A page counted over what a member may see, so its total and `hasMore` tell nothing about other projects. */
+function pageOfVisibleSessions(limit: number, offset: number, access: Pick<AccountAccess, 'isAdmin' | 'canAccessPath'>) {
+  const { sessions } = sessionsDb.getRecentSessionsPage(Number.MAX_SAFE_INTEGER, 0);
+  const visible = sessions.filter((session) => access.canAccessPath(session.project_path));
+  return { sessions: visible.slice(offset, offset + limit), total: visible.length };
+}
+
 export const sessionsService = {
   /**
    * Lists provider ids that can load session history and normalize live messages.
@@ -376,7 +385,7 @@ export const sessionsService = {
    * This is intentionally status-only: callers that only need sidebar activity
    * indicators should not attach to chat streams or request replayed messages.
    */
-  async listRunningSessions(): Promise<RunningSessionEntry[]> {
+  async listRunningSessions(access: AccountAccess | null): Promise<RunningSessionEntry[]> {
     const entries: RunningSessionEntry[] = chatRunRegistry.listRunningRuns();
     const runningById = new Map(entries.map((entry) => [entry.sessionId, entry]));
 
@@ -424,14 +433,16 @@ export const sessionsService = {
       runningById.set(session.session_id, entries[entries.length - 1]);
     }
 
-    return entries;
+    return !access || access.isAdmin ? entries : entries.filter((entry) => access.canAccessSession(entry.sessionId));
   },
 
   /**
    * Returns the active conversation feed in true global activity order.
    */
-  listRecentSessions(limit: number, offset: number): RecentSessionsPage {
-    const page = sessionsDb.getRecentSessionsPage(limit, offset);
+  listRecentSessions(limit: number, offset: number, access: Pick<AccountAccess, 'isAdmin' | 'canAccessPath'>): RecentSessionsPage {
+    const page = access.isAdmin
+      ? sessionsDb.getRecentSessionsPage(limit, offset)
+      : pageOfVisibleSessions(limit, offset, access);
     const projectCache = new Map<string, ReturnType<typeof projectsDb.getProjectPath>>();
     const conversations = page.sessions.map((session) => {
       const projectPath = session.project_path?.trim() ? session.project_path : null;
@@ -463,7 +474,8 @@ export const sessionsService = {
 
   /** The sidebar's Projects and Conversations views use the same per-user pin list. */
   listPinnedSessions(userId: number): PinnedSessionListItem[] {
-    return sessionPinsDb.list(userId).map((session) => {
+    const access = getAccountAccess(userId);
+    return sessionPinsDb.list(userId).filter((session) => access.canAccessPath(session.project_path)).map((session) => {
       const timestamp = session.last_activity;
       const normalizedTimestamp = timestamp && /^\d{4}-\d{2}-\d{2} \d{2}:/.test(timestamp)
         ? `${timestamp.replace(' ', 'T')}Z`
@@ -923,8 +935,9 @@ export const sessionsService = {
    * Returns archived sessions with enough project metadata for the sidebar to
    * group, filter, open, and restore them without a per-row follow-up query.
    */
-  listArchivedSessions(): ArchivedSessionListItem[] {
-    const archivedSessions = sessionsDb.getArchivedSessions();
+  listArchivedSessions(access: AccountAccess): ArchivedSessionListItem[] {
+    const archivedSessions = sessionsDb.getArchivedSessions()
+      .filter((session) => access.canAccessPath(session.project_path));
     const projectCache = new Map<string, ReturnType<typeof projectsDb.getProjectPath>>();
 
     return archivedSessions.map((session) => {

@@ -1,5 +1,6 @@
 import express, { type Request, type Response } from 'express';
 
+import { getAccountAccess } from '@/modules/access/index.js';
 import { providerAuthService } from '@/modules/providers/services/provider-auth.service.js';
 import { claudeSettingsPermissionsService } from '@/modules/providers/services/claude-settings-permissions.service.js';
 import { providerCapabilitiesService } from '@/modules/providers/services/provider-capabilities.service.js';
@@ -25,7 +26,7 @@ import { AppError, asyncHandler, createApiSuccessResponse, SIDE_QUESTION_ID_PATT
 
 const router = express.Router();
 
-function readPinUserId(req: Request): number {
+function readRequestUserId(req: Request): number {
   const userId = Number((req as Request & { user?: { id?: unknown } }).user?.id);
   if (!Number.isSafeInteger(userId) || userId <= 0) {
     throw new AppError('Authentication is required.', { code: 'UNAUTHORIZED', statusCode: 401 });
@@ -988,8 +989,8 @@ router.post(
 
 router.get(
   '/sessions/running',
-  asyncHandler(async (_req: Request, res: Response) => {
-    const sessions = await sessionsService.listRunningSessions();
+  asyncHandler(async (req: Request, res: Response) => {
+    const sessions = await sessionsService.listRunningSessions(getAccountAccess(readRequestUserId(req)));
     res.json(createApiSuccessResponse({ sessions }));
   }),
 );
@@ -999,15 +1000,15 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const limit = parseBoundedIntegerQuery(req.query.limit, 'limit', 40, 1, 100);
     const offset = parseBoundedIntegerQuery(req.query.offset, 'offset', 0, 0);
-    const page = sessionsService.listRecentSessions(limit, offset);
+    const page = sessionsService.listRecentSessions(limit, offset, getAccountAccess(readRequestUserId(req)));
     res.json(createApiSuccessResponse(page));
   }),
 );
 
 router.get(
   '/sessions/archived',
-  asyncHandler(async (_req: Request, res: Response) => {
-    const sessions = sessionsService.listArchivedSessions();
+  asyncHandler(async (req: Request, res: Response) => {
+    const sessions = sessionsService.listArchivedSessions(getAccountAccess(readRequestUserId(req)));
     res.json(createApiSuccessResponse({ sessions }));
   }),
 );
@@ -1015,14 +1016,14 @@ router.get(
 router.get(
   '/sessions/pinned',
   asyncHandler(async (req: Request, res: Response) => {
-    res.json(createApiSuccessResponse({ sessions: sessionsService.listPinnedSessions(readPinUserId(req)) }));
+    res.json(createApiSuccessResponse({ sessions: sessionsService.listPinnedSessions(readRequestUserId(req)) }));
   }),
 );
 
 router.put(
   '/sessions/:sessionId/pin',
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = readPinUserId(req);
+    const userId = readRequestUserId(req);
     const sessionId = parseSessionId(req.params.sessionId);
     const isPinned: unknown = req.body?.isPinned;
     if (typeof isPinned !== 'boolean') {
@@ -1173,6 +1174,7 @@ router.get('/search/sessions', asyncHandler(async (req: Request, res: Response) 
   const query = parseSessionSearchQuery(req.query.q);
   const limit = parseSessionSearchLimit(req.query.limit);
   const projectId = readOptionalQueryString(req.query.projectId);
+  const { canAccessPath } = getAccountAccess(readRequestUserId(req));
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -1193,6 +1195,7 @@ router.get('/search/sessions', asyncHandler(async (req: Request, res: Response) 
       query,
       limit,
       projectId,
+      canAccessPath,
       signal: abortController.signal,
       onTitleResults: (titleResults) => {
         if (!closed) {

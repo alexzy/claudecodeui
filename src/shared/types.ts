@@ -1543,6 +1543,27 @@ export type QuickSettingsHandleStyle = CSSProperties;
 
 //----------------- SETTINGS ------------
 
+/** What the signed-in account may do; read it with `useAccountAccess()` to leave out controls the server would refuse. An administrator may do everything. */
+export type AccountCapabilities = {
+  isAdmin: boolean;
+  allowShell: boolean;
+  allowBypass: boolean;
+};
+
+/** An account as the administrator's user management lists it and as every change to it answers. */
+export type ManagedAccount = {
+  id: number;
+  username: string;
+  role: 'admin' | 'member';
+  isActive: boolean;
+  allowShell: boolean;
+  allowBypass: boolean;
+  /** Folders a member may work in, subfolders included; administrators may open every project. */
+  projectPaths: string[];
+  createdAt: string;
+  lastLogin: string | null;
+};
+
 /** The per-provider agent context the agents settings tab builds once and hands to each of its sections. */
 export type AgentContextByProvider = Record<AgentProvider, AgentContext>;
 
@@ -1553,7 +1574,7 @@ export type AgentContext = {
 };
 
 /** Identifier of a top-level section in the settings dialog; use it whenever a tab is stored, compared or requested so deep links, the sidebar and the command palette all agree on the same set of names. */
-export type SettingsMainTab = 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'tasks' | 'browser' | 'notifications' | 'plugins' | 'about';
+export type SettingsMainTab = 'account' | 'users' | 'agents' | 'appearance' | 'git' | 'api' | 'voice' | 'tasks' | 'browser' | 'notifications' | 'plugins' | 'about';
 
 /** The coding-agent CLI a settings screen is configuring, aliasing LLMProvider so agent-scoped settings read as being about an agent rather than a chat model. */
 export type AgentProvider = LLMProvider;

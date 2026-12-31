@@ -1,6 +1,7 @@
 import {
   Bell,
   Bot,
+  CircleUser,
   GitBranch,
   Info,
   KeyRound,
@@ -8,6 +9,7 @@ import {
   MonitorPlay,
   Palette,
   Plug,
+  Users,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 
@@ -63,6 +65,8 @@ export const SETTINGS_MAIN_TABS: SettingsMainTabMeta[] = [
   { id: 'browser', label: 'Browser', keywords: 'browser playwright chromium automation', icon: MonitorPlay },
   { id: 'notifications', label: 'Notifications', keywords: 'notifications alerts push', icon: Bell },
   { id: 'plugins', label: 'Plugins', keywords: 'plugins extensions integrations', icon: Plug },
+  { id: 'account', label: 'My account', keywords: 'account password logout sign out', icon: CircleUser },
+  { id: 'users', label: 'Users', keywords: 'users accounts members access admin', icon: Users },
   { id: 'about', label: 'About', keywords: 'about version info', icon: Info },
 ];
 

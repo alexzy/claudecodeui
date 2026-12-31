@@ -267,7 +267,8 @@ export function TaskMasterProvider({ children }: { children: React.ReactNode }) 
   }, [clearError, currentProject?.projectId, handleError, token, user]);
 
   const refreshMCPStatus = useCallback(async () => {
-    if (!user || !token) {
+    // MCP servers are the server's own configuration, closed to members.
+    if (!user || !token || user.role === 'member') {
       setMcpServerStatus(null);
       return;
     }

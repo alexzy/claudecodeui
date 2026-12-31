@@ -21,14 +21,14 @@ test('links survive a restart, stay the same per user and folder, and end when r
     assert.equal(previewLinksDb.findOrCreate(owner, '/work/art', 'first'), 'first');
     closeConnection();
     await initializeDatabase();
-    assert.equal(previewLinksDb.getRootPath('first'), '/work/art');
+    assert.equal(previewLinksDb.get('first')?.rootPath, '/work/art');
     assert.equal(previewLinksDb.findOrCreate(owner, '/work/art', 'second'), 'first');
     assert.equal(previewLinksDb.findOrCreate(other, '/work/art', 'third'), 'third');
 
     assert.equal(previewLinksDb.delete(other, 'first'), false);
     assert.equal(previewLinksDb.delete(owner, 'first'), true);
-    assert.equal(previewLinksDb.getRootPath('first'), null);
-    assert.equal(previewLinksDb.getRootPath('third'), '/work/art');
+    assert.equal(previewLinksDb.get('first'), null);
+    assert.equal(previewLinksDb.get('third')?.rootPath, '/work/art');
   } finally {
     closeConnection();
     if (previous === undefined) delete process.env.DATABASE_PATH;

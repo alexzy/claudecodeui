@@ -17,7 +17,8 @@
     "projects": "專案",
     "noMatchingProjects": "找不到符合的專案",
     "tryDifferentSearch": "嘗試調整您的搜尋詞",
-    "runClaudeCli": "在專案目錄中執行 Claude CLI 以開始使用"
+    "runClaudeCli": "在專案目錄中執行 Claude CLI 以開始使用",
+    "askAdministrator": "請聯絡管理員為你分配專案"
   },
   "app": {
     "title": "CloudCLI",

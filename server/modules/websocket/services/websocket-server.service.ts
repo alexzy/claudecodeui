@@ -2,10 +2,11 @@ import type { Server as HttpServer } from 'node:http';
 
 import { WebSocket, WebSocketServer, type VerifyClientCallbackSync } from 'ws';
 
+import { getAccountAccess, onAccountAccessChanged } from '@/modules/access/index.js';
 import { handleChatConnection } from '@/modules/websocket/services/chat-websocket.service.js';
 import { verifyWebSocketClient } from '@/modules/websocket/services/websocket-auth.service.js';
 import { handlePluginWsProxy } from '@/modules/websocket/services/plugin-websocket-proxy.service.js';
-import { handleShellConnection } from '@/modules/websocket/services/shell-websocket.service.js';
+import { endShellsOfAccount, handleShellConnection } from '@/modules/websocket/services/shell-websocket.service.js';
 import { handleDesktopNotificationsConnection } from '@/modules/notifications/index.js';
 import type { AuthenticatedWebSocketRequest } from '@/shared/types.js';
 
@@ -91,10 +92,25 @@ export function createWebSocketServer(
     ) => verifyWebSocketClient(info, dependencies.verifyClient)),
   });
 
+  const socketUserIds = new WeakMap<WebSocket, number>();
+  const stopListening = onAccountAccessChanged((userId) => {
+    const isAdmin = getAccountAccess(userId).isAdmin;
+    // An administrator loses nothing by a change, and may be the one making it.
+    if (!isAdmin) endShellsOfAccount(userId);
+    // Streams were attached under the old rights. Clients reconnect on their
+    // own and are checked again; an ended login is refused.
+    for (const socket of wss.clients) {
+      if (socketUserIds.get(socket) === userId) socket.close(1012, 'Account changed');
+    }
+  });
+  wss.on('close', stopListening);
+
   wss.on('connection', (ws, request) => {
     attachWebSocketHeartbeat(ws);
 
     const incomingRequest = request as AuthenticatedWebSocketRequest;
+    const userId = Number(incomingRequest.user?.id ?? incomingRequest.user?.userId ?? Number.NaN);
+    socketUserIds.set(ws, userId);
     const url = incomingRequest.url ?? '/';
     const pathname = new URL(url, 'http://localhost').pathname;
 
@@ -114,6 +130,11 @@ export function createWebSocketServer(
     }
 
     if (pathname.startsWith('/plugin-ws/')) {
+      // Plugins run with the server's rights and know nothing of accounts.
+      if (!getAccountAccess(userId).isAdmin) {
+        ws.close(1008, 'Access denied');
+        return;
+      }
       handlePluginWsProxy(ws, pathname, dependencies.getPluginPort);
       return;
     }

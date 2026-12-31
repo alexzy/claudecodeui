@@ -1,5 +1,6 @@
 import express from 'express';
 
+import { getAccountAccess } from '@/modules/access/index.js';
 import { createProject, updateProjectDisplayName } from '@/modules/projects/services/project-management.service.js';
 import { createProjectCloneRouter } from '@/modules/projects/project-clone.routes.js';
 import { createPendingCloneRequests } from '@/modules/projects/services/project-clone-request.service.js';
@@ -18,6 +19,11 @@ import { applyLegacyStarredProjectIds, toggleProjectStar } from '@/modules/proje
 const PENDING_CLONE_REQUEST_TTL_MS = 60_000;
 
 const router = express.Router();
+
+/** The signed-in user, put on the request by the authentication in front of these routes. */
+function readUserId(req: express.Request): number | undefined {
+  return (req as express.Request & { user?: { id?: number } }).user?.id;
+}
 
 function readQueryStringValue(value: unknown): string {
   if (typeof value === 'string') {
@@ -70,6 +76,7 @@ router.get(
       skipSynchronization,
       sessionsLimit,
       sessionsOffset,
+      canAccessPath: getAccountAccess(readUserId(req)).canAccessPath,
     });
     res.json(projects);
   }),
@@ -77,8 +84,10 @@ router.get(
 
 router.get(
   '/archived',
-  asyncHandler(async (_req, res) => {
-    const projects = await getArchivedProjectsWithSessions();
+  asyncHandler(async (req, res) => {
+    const projects = await getArchivedProjectsWithSessions({
+      canAccessPath: getAccountAccess(readUserId(req)).canAccessPath,
+    });
     res.json(createApiSuccessResponse({ projects }));
   }),
 );

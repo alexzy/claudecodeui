@@ -6,8 +6,10 @@ import { AppError } from '@/shared/utils.js';
 
 type PreviewServiceDependencies = {
   getProjectPathById: (projectId: string) => string | null;
+  /** Whether the account that made a link may still open its folder. */
+  canAccessPath: (userId: number, folderPath: string) => boolean;
   links: {
-    getRootPath(linkId: string): string | null;
+    get(linkId: string): { rootPath: string; userId: number } | null;
     findOrCreate(userId: number, rootPath: string, newLinkId: string): string;
     delete(userId: number, linkId: string): boolean;
   };
@@ -54,7 +56,7 @@ function countParentLevels(html: string): number {
  * Used by this module's composition root to hand out unguessable links to one
  * directory of a project and to resolve requests made through them.
  */
-export function createPreviewService({ getProjectPathById, links }: PreviewServiceDependencies) {
+export function createPreviewService({ getProjectPathById, canAccessPath, links }: PreviewServiceDependencies) {
   return {
     async create(userId: number, projectId: string, filePath: string): Promise<PreviewLink> {
       const projectPath = getProjectPathById(projectId);
@@ -91,8 +93,10 @@ export function createPreviewService({ getProjectPathById, links }: PreviewServi
 
     /** Resolves a requested path to a real file, or null for anything a link must not reveal. */
     async resolve(id: string, relativePath: string): Promise<string | null> {
-      const rootPath = links.getRootPath(id);
-      if (!rootPath || relativePath.includes('\0')) return null;
+      const link = links.get(id);
+      // A link never outlives its maker's own access to the folder.
+      if (!link || relativePath.includes('\0') || !canAccessPath(link.userId, link.rootPath)) return null;
+      const { rootPath } = link;
 
       const segments = relativePath.split(/[\\/]/);
       if (segments.some((segment) => segment.startsWith('.'))) return null;

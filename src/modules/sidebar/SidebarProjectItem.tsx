@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { Check, ChevronDown, ChevronRight, Edit3, Star, Trash2, X } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
+import { useAccountAccess } from '@/modules/auth';
 import { Button } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 import type { LLMProvider, MCPServerStatus, Project, ProjectSession, SessionWithProvider, SidebarSessionSelection } from '@/shared/types';
@@ -144,6 +145,7 @@ function SidebarProjectItem({
   const isCompact = useCompactSidebar();
 
   const toggleProject = () => onToggleProject(project.projectId);
+  const { isAdmin } = useAccountAccess();
   const toggleStarProject = () => onToggleStarProject(project.projectId);
 
   const saveProjectName = () => {
@@ -175,6 +177,7 @@ function SidebarProjectItem({
           >
             <div className="flex items-center justify-between">
               <div className="flex min-w-0 flex-1 items-center gap-3">
+                {isAdmin && (
                 <button
                   className={cn(
                     'w-8 h-8 rounded-lg flex items-center justify-center active:scale-90 transition-all duration-150 border',
@@ -197,6 +200,7 @@ function SidebarProjectItem({
                     )}
                   />
                 </button>
+                )}
 
                 <div className="min-w-0 flex-1">
                   {isEditing ? (
@@ -269,6 +273,8 @@ function SidebarProjectItem({
                   </>
                 ) : (
                   <>
+                    {isAdmin && (
+                      <>
                     <button
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-500/10 active:scale-90 dark:border-red-800 dark:bg-red-900/30"
                       onClick={(event) => {
@@ -288,6 +294,8 @@ function SidebarProjectItem({
                     >
                       <Edit3 className="h-4 w-4 text-primary" />
                     </button>
+                      </>
+                    )}
 
                     <div className="flex h-6 w-6 items-center justify-center rounded-md bg-muted/30">
                       {isExpanded ? (
@@ -321,6 +329,7 @@ function SidebarProjectItem({
           onClick={selectAndToggleProject}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
+            {isAdmin && (
             <div
               className={cn(
                 'w-6 h-6 flex items-center justify-center rounded cursor-pointer transition-all duration-200',
@@ -343,6 +352,7 @@ function SidebarProjectItem({
                 )}
               />
             </div>
+            )}
             <div className="min-w-0 flex-1 text-left">
               {isEditing ? (
                 <div className="space-y-1">
@@ -411,6 +421,8 @@ function SidebarProjectItem({
               </>
             ) : (
               <>
+                {isAdmin && (
+                  <>
                 <div
                   className="touch:opacity-100 flex h-6 w-6 cursor-pointer items-center justify-center rounded opacity-0 transition-all duration-200 hover:bg-accent group-hover:opacity-100"
                   onClick={(event) => {
@@ -431,6 +443,8 @@ function SidebarProjectItem({
                 >
                   <Trash2 className="h-3 w-3 text-red-600 dark:text-red-400" />
                 </div>
+                  </>
+                )}
                 {isExpanded ? (
                   <ChevronDown className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
                 ) : (

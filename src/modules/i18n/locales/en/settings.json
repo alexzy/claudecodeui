@@ -137,7 +137,9 @@
     "browser": "Browser",
     "notifications": "Notifications",
     "plugins": "Plugins",
-    "about": "About"
+    "about": "About",
+    "account": "My account",
+    "users": "Users"
   },
   "notifications": {
     "title": "Notifications",
@@ -964,6 +966,78 @@
     "teamManagementTitle": "Team Management",
     "teamManagementDescription": "Multiple users, role-based access, and shared projects for your team.",
     "licensed": "Licensed under AGPL-3.0",
-    "proCta": "Available with CloudCLI Pro"
+    "proCta": "Available with CloudCLI Pro",
+    "modified": "This is a modified version.",
+    "downloadSource": "Download its source code",
+    "downloadFailed": "The source code could not be downloaded."
+  },
+  "accountSettings": {
+    "title": "My account",
+    "logout": "Sign out",
+    "changePassword": "Change password",
+    "changePasswordHint": "Other devices signed in with this account are signed out.",
+    "passwordChanged": "Password changed.",
+    "fields": {
+      "current": "Current password",
+      "next": "New password (at least 6 characters)",
+      "repeated": "New password again"
+    },
+    "errors": {
+      "mismatch": "The new passwords do not match.",
+      "AUTH_CURRENT_PASSWORD_WRONG": "The current password is wrong.",
+      "AUTH_CREDENTIALS_TOO_SHORT": "The new password must be at least 6 characters.",
+      "failed": "The password could not be changed."
+    }
+  },
+  "userManagement": {
+    "title": "Users",
+    "description": "Members can chat, edit files and use Git in the projects given to them. They cannot sign up by themselves.",
+    "newAccount": "New user",
+    "username": "Username",
+    "password": "Password (at least 6 characters)",
+    "create": "Create",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved.",
+    "you": "(you)",
+    "disabled": "Disabled",
+    "disable": "Disable account",
+    "enable": "Enable account",
+    "disableHint": "A disabled account is signed out at once and cannot sign in. Its settings are kept.",
+    "newPassword": "New password (at least 6 characters)",
+    "resetPassword": "Reset password",
+    "passwordReset": "Password reset. The account has been signed out everywhere.",
+    "projectCount_one": "{{count}} project",
+    "projectCount_other": "{{count}} projects",
+    "loadFailed": "The accounts could not be loaded.",
+    "role": {
+      "label": "Role",
+      "admin": "Administrator",
+      "member": "Member",
+      "adminHint": "Administrators can open every project, use every feature and manage users."
+    },
+    "projects": {
+      "label": "Projects",
+      "hint": "Access includes all subfolders.",
+      "none": "There are no projects yet.",
+      "notListed": "Not in the project list"
+    },
+    "allowShell": {
+      "label": "Shell",
+      "hint": "The Raw view and the terminal."
+    },
+    "allowBypass": {
+      "label": "Skip permission prompts",
+      "hint": "Lets agents run commands and edit files without asking."
+    },
+    "isolationWarning": "Access is limited in this web page only; everything runs as the same system user. Shell or skipped prompts give full rights of that user, and even without them someone determined can have the AI read files outside their projects. Give accounts only to people you trust.",
+    "errors": {
+      "ACCOUNT_USERNAME_TOO_SHORT": "The username must be at least 3 characters.",
+      "ACCOUNT_USERNAME_TAKEN": "That username is already taken.",
+      "ACCOUNT_PASSWORD_TOO_SHORT": "The password must be at least 6 characters.",
+      "ACCOUNT_PROJECT_UNKNOWN": "One of the projects no longer exists. Reload the page.",
+      "LAST_ADMIN": "The last administrator cannot be disabled or made a member.",
+      "failed": "The change could not be saved."
+    }
   }
 }

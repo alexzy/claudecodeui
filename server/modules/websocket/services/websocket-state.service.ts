@@ -11,7 +11,8 @@ export const WS_OPEN_STATE = 1;
 /**
  * Shared registry of active chat WebSocket connections.
  *
- * Project/session services publish realtime updates by iterating this set.
+ * Send to it through `broadcastToConnectedClients`, which knows whose each
+ * connection is.
  */
 export const connectedClients = new Set<RealtimeClientConnection>();
 
@@ -28,6 +29,9 @@ export const clientUserIds = new WeakMap<RealtimeClientConnection, string | numb
  * a client before moving to the next, rather than re-walking the set per
  * payload).
  *
+ * `canReceive` is asked once per client, with the account it signed in as. It
+ * has no default, so no caller can forget that accounts see different projects.
+ *
  * The single producer of fan-out broadcasts in this module: the session
  * upsert broadcaster, the `chat.side_question` socket handler and the side-questions
  * dismiss route all used to walk `connectedClients` themselves with the same
@@ -37,7 +41,7 @@ export const clientUserIds = new WeakMap<RealtimeClientConnection, string | numb
  */
 export function broadcastToConnectedClients(
   payload: string | string[],
-  canReceive: (userId: string | number | null) => boolean = () => true,
+  canReceive: (userId: string | number | null) => boolean,
 ): void {
   const payloads = Array.isArray(payload) ? payload : [payload];
   if (payloads.length === 0) {

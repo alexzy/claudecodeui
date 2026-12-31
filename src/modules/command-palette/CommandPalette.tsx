@@ -29,6 +29,8 @@ import {
 } from '@/shared/ui';
 import { useTheme } from '@/shared/context/ThemeContext';
 import { usePaletteOps } from '@/modules/command-palette/context/PaletteOpsContext';
+import { useAccountAccess } from '@/modules/auth';
+import { canOpenSettingsTab } from '@/shared/utils';
 import { SETTINGS_MAIN_TABS } from '@/shared/constants';
 import type { AppTab, Project } from '@/shared/types';
 import { useSessionsSource } from '@/modules/command-palette/hooks/useSessionsSource';
@@ -66,6 +68,7 @@ function CommandPalette({
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [pages, setPages] = React.useState<Page[]>([]);
+  const access = useAccountAccess();
   const { toggleDarkMode } = useTheme();
   const navigate = useNavigate();
   const ops = usePaletteOps();
@@ -217,7 +220,7 @@ function CommandPalette({
 
             {showActions && (
               <CommandGroup heading={t('commandPalette.groupNavigate')}>
-                {NAV_TABS.map((tab) => (
+                {NAV_TABS.filter(({ id }) => id !== 'shell' || access.allowShell).map((tab) => (
                   <CommandItem
                     key={tab.id as string}
                     value={`${t(tab.labelKey)} ${tab.keywords}`}
@@ -257,7 +260,7 @@ function CommandPalette({
 
             {showActions && (
               <CommandGroup heading={t('commandPalette.groupSettings')}>
-                {SETTINGS_MAIN_TABS.map(({ id, label, keywords, icon: Icon }) => (
+                {SETTINGS_MAIN_TABS.filter(({ id }) => canOpenSettingsTab(id, access)).map(({ id, label, keywords, icon: Icon }) => (
                   <CommandItem
                     key={id}
                     value={`Settings ${label} ${keywords}`}

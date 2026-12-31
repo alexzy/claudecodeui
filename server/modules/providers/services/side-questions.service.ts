@@ -1,3 +1,4 @@
+import { getAccountAccess } from '@/modules/access/index.js';
 import { broadcastToConnectedClients } from '@/modules/websocket/index.js';
 
 import type {
@@ -55,7 +56,10 @@ export const MAX_CONCURRENT_SIDE_QUESTIONS_PER_SESSION = 3;
  * assert on the events without a real websocket.
  */
 function broadcastSideQuestionEvent(event: SideQuestionEvent): void {
-  broadcastToConnectedClients(JSON.stringify(event));
+  broadcastToConnectedClients(
+    JSON.stringify(event),
+    (userId) => getAccountAccess(userId).canAccessSession(event.sessionId),
+  );
 }
 
 /**

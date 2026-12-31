@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { useAccountAccess } from '@/modules/auth';
 import type { AgentCategory, AgentContextByProvider, AgentProvider, AgentSettingsProject, ClaudePermissionsState, CodexPermissionMode, CursorPermissionsState, ProviderAuthStatus } from '@/shared/types';
 import AgentCategoryContentSection from '@/modules/settings/tabs/agents-settings/sections/AgentCategoryContentSection';
 import AgentCategoryTabsSection from '@/modules/settings/tabs/agents-settings/sections/AgentCategoryTabsSection';
@@ -31,17 +32,21 @@ export default function AgentsSettingsTab({
   onCodexPermissionModeChange,
   projects,
 }: AgentsSettingsTabProps) {
+  const { isAdmin } = useAccountAccess();
   const [selectedAgent, setSelectedAgent] = useState<AgentProvider>('claude');
-  const [selectedCategory, setSelectedCategory] = useState<AgentCategory>('account');
-  const visibleCategories = useMemo<AgentCategory[]>(() => (
-    selectedAgent === 'opencode'
+  const [selectedCategory, setSelectedCategory] = useState<AgentCategory>(isAdmin ? 'account' : 'permissions');
+  // The other categories configure the server's own CLIs.
+  const visibleCategories = useMemo<AgentCategory[]>(() => {
+    if (!isAdmin) return ['permissions'];
+    return selectedAgent === 'opencode'
       ? ['account', 'permissions', 'mcp']
-      : ['account', 'permissions', 'mcp', 'skills']
-  ), [selectedAgent]);
+      : ['account', 'permissions', 'mcp', 'skills'];
+  }, [isAdmin, selectedAgent]);
 
   const visibleAgents = useMemo<AgentProvider[]>(() => {
-    return ['claude', 'cursor', 'codex', 'opencode'];
-  }, []);
+    // OpenCode has no permission settings, the only category a member gets.
+    return isAdmin ? ['claude', 'cursor', 'codex', 'opencode'] : ['claude', 'cursor', 'codex'];
+  }, [isAdmin]);
 
   const agentContextById = useMemo<AgentContextByProvider>(() => ({
     claude: {

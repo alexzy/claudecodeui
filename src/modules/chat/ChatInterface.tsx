@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDownIcon } from 'lucide-react';
 
+import { useAccountAccess } from '@/modules/auth';
 import { useTasksSettings } from '@/modules/task-master';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
 import { useWebSocket } from '@/shared/context/WebSocketContext';
@@ -165,6 +166,7 @@ function ChatInterface({
     sessionStore,
   });
 
+  const { allowBypass } = useAccountAccess();
   const {
     provider,
     setProvider,
@@ -197,6 +199,7 @@ function ChatInterface({
     selectedProject,
     newSessionTrigger,
     currentSessionId,
+    allowBypass,
   });
 
   // Brand-new conversation: the composer allocated a stable session id via

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { useAccountAccess } from '@/modules/auth';
 import { ProviderLoginModal } from '@/modules/provider-auth';
 import { Button } from '@/shared/ui';
 import SettingsSidebar from '@/modules/settings/SettingsSidebar';
@@ -14,9 +15,12 @@ import BrowserUseSettingsTab from '@/modules/settings/tabs/browser-use-settings/
 import NotificationsSettingsTab from '@/modules/settings/tabs/NotificationsSettingsTab';
 import TasksSettingsTab from '@/modules/settings/tabs/tasks-settings/TasksSettingsTab';
 import { PluginSettingsTab } from '@/modules/plugins';
+import AccountSettingsTab from '@/modules/settings/tabs/AccountSettingsTab';
+import UsersSettingsTab from '@/modules/settings/tabs/users-settings/UsersSettingsTab';
 import AboutTab from '@/modules/settings/tabs/AboutTab';
 import { useSettingsController } from '@/modules/settings/hooks/useSettingsController';
 import { useWebPush } from '@/modules/settings/hooks/useWebPush';
+import { canOpenSettingsTab } from '@/shared/utils';
 import type { AgentSettingsProject } from '@/shared/types';
 
 type SettingsProps = {
@@ -43,8 +47,9 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
       : ((window as any).cloudcliDesktopNotifications || null)
   ), []);
   const [desktopNotificationsState, setDesktopNotificationsState] = useState<DesktopNotificationsState | null>(null);
+  const access = useAccountAccess();
   const {
-    activeTab,
+    activeTab: requestedTab,
     setActiveTab,
     saveStatus,
     projectSortOrder,
@@ -69,6 +74,9 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
     isOpen,
     initialTab
   });
+
+  // Settings opens on Agents by default, which a member may not have.
+  const activeTab = canOpenSettingsTab(requestedTab, access) ? requestedTab : 'appearance';
 
   const {
     permission: pushPermission,
@@ -273,6 +281,10 @@ function Settings({ isOpen, onClose, projects = [], initialTab = 'agents' }: Set
               {activeTab === 'voice' && <VoiceSettingsTab />}
 
               {activeTab === 'plugins' && <PluginSettingsTab />}
+
+              {activeTab === 'account' && <AccountSettingsTab />}
+
+              {activeTab === 'users' && <UsersSettingsTab />}
 
               {activeTab === 'about' && <AboutTab />}
             </div>

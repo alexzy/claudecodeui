@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { closeConnection, initializeDatabase, sessionsDb } from '@/modules/database/index.js';
+import { closeConnection, initializeDatabase, sessionsDb, userDb } from '@/modules/database/index.js';
 import { providerRuntimeService } from '@/modules/providers/index.js';
 import { handleChatConnection } from '@/modules/websocket/services/chat-websocket.service.js';
 import { chatRunRegistry } from '@/modules/websocket/services/chat-run-registry.service.js';
@@ -114,6 +114,8 @@ async function withOpenCodeGateway(runTest: (socket: ReturnType<typeof createFak
   closeConnection();
   process.env.DATABASE_PATH = path.join(tempRoot, 'auth.db');
   await initializeDatabase();
+    // The account the sockets of these tests belong to.
+    userDb.createUser('owner', 'hash', 'admin');
 
   try {
     sessionsDb.createAppSession(SESSION_ID, 'opencode', projectDir);

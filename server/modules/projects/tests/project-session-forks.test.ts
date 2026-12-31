@@ -51,7 +51,7 @@ test('project pages expose app-id ancestry without advancing pagination or chang
         .run(`2026-10-18T0${index}:00:00.000Z`, id);
     }
 
-    const [project] = await getProjectsWithSessions({ skipSynchronization: true, sessionsLimit: 1 });
+    const [project] = await getProjectsWithSessions({ skipSynchronization: true, sessionsLimit: 1, canAccessPath: () => true });
     assert.deepEqual(project.sessions.map((session) => session.id), ['grandchild']);
     assert.deepEqual(project.sessionMeta, { total: 3, hasMore: true });
     assert.equal(project.sessions[0].forkedFromSessionId, 'child');
@@ -66,7 +66,7 @@ test('project pages expose app-id ancestry without advancing pagination or chang
     assert.deepEqual(last.sessions[0].forkAncestors, []);
     assert.equal(last.sessionMeta.hasMore, false);
 
-    const recent = sessionsService.listRecentSessions(20, 0);
+    const recent = sessionsService.listRecentSessions(20, 0, { isAdmin: true, canAccessPath: () => true });
     assert.deepEqual(recent.conversations.map((conversation) => conversation.sessionId), ['grandchild', 'child', 'parent']);
     assert.ok(recent.conversations.every((conversation) => !('forkAncestors' in conversation)));
   });

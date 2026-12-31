@@ -14,7 +14,7 @@ import { createPreviewService } from '@/modules/preview/preview.service.js';
 function createMemoryLinks() {
   const rows: { id: string; userId: number; rootPath: string }[] = [];
   return {
-    getRootPath: (id: string) => rows.find((row) => row.id === id)?.rootPath ?? null,
+    get: (id: string) => rows.find((row) => row.id === id) ?? null,
     findOrCreate(userId: number, rootPath: string, id: string) {
       const existing = rows.find((row) => row.userId === userId && row.rootPath === rootPath);
       if (!existing) rows.push({ id, userId, rootPath });
@@ -45,7 +45,7 @@ async function withProject(run: (project: string, service: ReturnType<typeof cre
   await symlink(path.join(base, 'outside.html'), path.join(project, 'docs/art/link.html'));
   await symlink(path.join(project, 'docs/art/.env'), path.join(project, 'docs/art/env.txt'));
   try {
-    await run(project, createPreviewService({ links: createMemoryLinks(), getProjectPathById: (id) => (id === 'p' ? project : null) }));
+    await run(project, createPreviewService({ links: createMemoryLinks(), canAccessPath: () => true, getProjectPathById: (id) => (id === 'p' ? project : null) }));
   } finally {
     await rm(base, { recursive: true, force: true });
   }

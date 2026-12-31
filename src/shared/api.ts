@@ -4,6 +4,7 @@ import {
   storeAuthToken,
 } from '@/shared/authToken';
 import { IS_PLATFORM } from '@/shared/utils';
+import type { ManagedAccount } from '@/shared/types';
 import { readVoiceConfig, voiceConfigHeaders } from '@/shared/voiceConfig';
 
 // Headers are a plain record rather than the full `HeadersInit` union so the
@@ -213,6 +214,16 @@ export const api = {
     }),
     refresh: () => post('/api/auth/refresh'),
     user: () => get('/api/auth/user'),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      post('/api/auth/password', { currentPassword, newPassword }),
+  },
+
+  // Account management, for administrators only.
+  accounts: {
+    list: () => get('/api/admin/users'),
+    create: (account: { username: string; password: string } & Partial<ManagedAccount>) => post('/api/admin/users', account),
+    update: (id: number, changes: Partial<ManagedAccount>) => patch(`/api/admin/users/${id}`, changes),
+    resetPassword: (id: number, password: string) => post(`/api/admin/users/${id}/password`, { password }),
   },
 
   // Protected endpoints
@@ -665,6 +676,8 @@ export const api = {
 
   system: {
     update: () => post('/api/system/update'),
+    // The code this server runs, which AGPL-3.0 entitles its users to.
+    source: () => get('/api/system/source'),
     // Whether the computer running the server is kept awake while agents work.
     keepAwake: () => get('/api/system/keep-awake'),
     saveKeepAwake: (enabled: boolean) => put('/api/system/keep-awake', { enabled }),

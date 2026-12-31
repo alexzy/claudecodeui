@@ -34,7 +34,7 @@ async function withSystemServer(
   keepAwakeService.initialize();
   const systemUpdateService = {} as ReturnType<typeof createSystemUpdateService>;
 
-  const app = express().use(express.json()).use('/api/system', createSystemRouter(systemUpdateService, keepAwakeService));
+  const app = express().use(express.json()).use('/api/system', createSystemRouter(systemUpdateService, keepAwakeService, async () => Buffer.from('')));
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const appError = error instanceof AppError ? error : new AppError('Internal server error');
     res.status(appError.statusCode).json({ success: false, error: { code: appError.code, message: appError.message } });

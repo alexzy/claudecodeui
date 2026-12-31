@@ -1,6 +1,7 @@
 import { Folder, Search } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
+import { useAccountAccess } from '@/modules/auth';
 import type { LoadingProgress } from '@/shared/types';
 
 type SidebarProjectsStateProps = {
@@ -19,6 +20,8 @@ export default function SidebarProjectsState({
   filteredProjectsCount,
   t,
 }: SidebarProjectsStateProps) {
+  const { isAdmin } = useAccountAccess();
+
   if (isLoading) {
     return (
       <div className="px-4 py-12 text-center md:py-8">
@@ -60,7 +63,7 @@ export default function SidebarProjectsState({
           <Folder className="h-6 w-6 text-muted-foreground" />
         </div>
         <h3 className="mb-2 text-base font-medium text-foreground md:mb-1">{t('projects.noProjects')}</h3>
-        <p className="text-sm text-muted-foreground">{t('projects.runClaudeCli')}</p>
+        <p className="text-sm text-muted-foreground">{isAdmin ? t('projects.runClaudeCli') : t('projects.askAdministrator')}</p>
       </div>
     );
   }

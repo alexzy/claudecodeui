@@ -8,7 +8,20 @@ CREATE TABLE IF NOT EXISTS users (
     is_active BOOLEAN DEFAULT 1,
     git_name TEXT,
     git_email TEXT,
-    has_completed_onboarding BOOLEAN DEFAULT 0
+    has_completed_onboarding BOOLEAN DEFAULT 0,
+    role TEXT NOT NULL DEFAULT 'member', -- 'admin' or 'member'
+    allow_shell BOOLEAN NOT NULL DEFAULT 0,
+    allow_bypass BOOLEAN NOT NULL DEFAULT 0,
+    token_version INTEGER NOT NULL DEFAULT 0 -- raising it ends every login made before
+);
+`;
+
+/** Folders a member may work in, each including its subfolders. Administrators need no rows. */
+export const USER_PROJECT_ACCESS_TABLE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS user_project_access (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    project_path TEXT NOT NULL,
+    PRIMARY KEY (user_id, project_path)
 );
 `;
 

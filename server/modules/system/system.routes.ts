@@ -12,6 +12,7 @@ import type { createSystemUpdateService } from './system.service.js';
 export function createSystemRouter(
   systemUpdateService: ReturnType<typeof createSystemUpdateService>,
   keepAwakeService: ReturnType<typeof createKeepAwakeService>,
+  createSourceArchive: () => Promise<Buffer>,
 ): express.Router {
   const router = express.Router();
 
@@ -19,6 +20,14 @@ export function createSystemRouter(
     try {
       const result = await systemUpdateService.updateSystem();
       response.status(result.success ? 200 : 500).json(result);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/source', async (_request, response, next) => {
+    try {
+      response.attachment('cloudcli-source.tar.gz').send(await createSourceArchive());
     } catch (error) {
       next(error);
     }

@@ -21,6 +21,10 @@ const validateApiKey = (req, res, next) => {
   next();
 };
 
+// A changed password or a disabled account raises the version, which ends every
+// login made before. Tokens from before versions existed count as version 0.
+const isCurrentToken = (decoded, user) => (decoded.tokenVersion ?? 0) === user.token_version;
+
 // JWT authentication middleware
 const authenticateToken = async (req, res, next) => {
   // Platform mode:  use single database user
@@ -60,7 +64,7 @@ const authenticateToken = async (req, res, next) => {
 
     // Verify user still exists and is active
     const user = userDb.getUserById(decoded.userId);
-    if (!user) {
+    if (!user || !isCurrentToken(decoded, user)) {
       res.setHeader('X-Auth-Error', 'invalid-token');
       return res.status(401).json({
         error: 'Invalid token. User not found.',
@@ -106,7 +110,8 @@ const generateToken = (user) => {
   return jwt.sign(
     {
       userId: user.id,
-      username: user.username
+      username: user.username,
+      tokenVersion: user.token_version ?? 0
     },
     JWT_SECRET,
     { expiresIn: '7d' }
@@ -138,7 +143,7 @@ const authenticateWebSocket = (token) => {
     const decoded = jwt.verify(token, JWT_SECRET);
     // Verify user actually exists in database (matches REST authenticateToken behavior)
     const user = userDb.getUserById(decoded.userId);
-    if (!user) {
+    if (!user || !isCurrentToken(decoded, user)) {
       return null;
     }
     return { userId: user.id, username: user.username };

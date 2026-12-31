@@ -13,7 +13,7 @@ import {
   runDispatchPass,
 } from '@/modules/scheduled-messages/services/scheduled-message-dispatcher.service.js';
 import { scheduledMessagesService } from '@/modules/scheduled-messages/services/scheduled-messages.service.js';
-import { chatRunRegistry, connectedClients } from '@/modules/websocket/index.js';
+import { clientUserIds, chatRunRegistry, connectedClients } from '@/modules/websocket/index.js';
 
 const SESSION_ID = 'scheduled-session';
 
@@ -26,7 +26,7 @@ async function withIsolatedDatabase(runTest: (userId: number) => void | Promise<
   await initializeDatabase();
 
   try {
-    const user = userDb.createUser('scheduler', 'hash');
+    const user = userDb.createUser('scheduler', 'hash', 'admin');
     sessionsDb.createAppSession(SESSION_ID, 'claude', tempDirectory, 'Scheduled session');
     await runTest(Number(user.id));
   } finally {
@@ -97,6 +97,7 @@ class FakeConnection {
 function openTab(): FakeConnection {
   const connection = new FakeConnection();
   connectedClients.add(connection as never);
+  clientUserIds.set(connection as never, 1);
   return connection;
 }
 

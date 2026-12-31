@@ -23,6 +23,8 @@ export type {
 export { sessionsDb } from '@/modules/database/repositories/sessions.db.js';
 export { sessionPinsDb } from '@/modules/database/repositories/session-pins.db.js';
 export { userDb } from '@/modules/database/repositories/users.js';
+// userProjectAccessDb: used by Access for the folders each member may work in.
+export { userProjectAccessDb } from '@/modules/database/repositories/user-project-access.db.js';
 // userPreferencesDb: used by the User module to persist the settings that used to live in browser localStorage.
 export { userPreferencesDb } from '@/modules/database/repositories/user-preferences.db.js';
 export { vapidKeysDb } from '@/modules/database/repositories/vapid-keys.js';

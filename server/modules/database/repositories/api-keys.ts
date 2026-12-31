@@ -71,7 +71,8 @@ export const apiKeysDb = {
   /**
    * Validates an API key and resolves the owning user.
    * If the key is valid, its `last_used` timestamp is updated as a side effect.
-   * Returns undefined when the key is invalid or the user is inactive.
+   * Returns undefined when the key is invalid, or its user is inactive or not an
+   * administrator: the Agent API works in any folder without asking.
    */
   validateApiKey(apiKey: string): ValidatedApiKeyUser | undefined {
     const db = getConnection();
@@ -80,7 +81,7 @@ export const apiKeysDb = {
         `SELECT u.id, u.username, ak.id as api_key_id
          FROM api_keys ak
          JOIN users u ON ak.user_id = u.id
-         WHERE ak.api_key = ? AND ak.is_active = 1 AND u.is_active = 1`
+         WHERE ak.api_key = ? AND ak.is_active = 1 AND u.is_active = 1 AND u.role = 'admin'`
       )
       .get(apiKey) as ValidatedApiKeyUser | undefined;
 

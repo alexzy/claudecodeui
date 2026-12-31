@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import '@xterm/xterm/css/xterm.css';
+import { useAccountAccess } from '@/modules/auth';
 import type { Project, ProjectSession } from '@/shared/types';
 import { useShellRuntime } from '@/modules/shell/hooks/useShellRuntime';
 import { sendSocketMessage } from '@/modules/shell/utils/socket';
@@ -51,11 +52,12 @@ export default function Shell({
   dock = null,
 }: ShellProps) {
   const { t } = useTranslation('chat');
+  const { allowBypass } = useAccountAccess();
   const [isRestarting, setIsRestarting] = useState(false);
   // Seeded from the chat composer's persisted permission setting; the header
   // toggle only changes this shell's launches, not the chat setting.
   const [bypassPermissions, setBypassPermissions] = useState(
-    () => getClaudeSettings().skipPermissions,
+    () => allowBypass && getClaudeSettings().skipPermissions,
   );
   const [cliPromptOptions, setCliPromptOptions] = useState<CliPromptOption[] | null>(null);
   const promptCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -319,7 +321,7 @@ export default function Shell({
         restartLabel={t('shell.actions.restart')}
         restartTitle={t('shell.actions.restartTitle')}
         disableRestart={isRestarting || !isInitialized}
-        showBypassToggle={shellProvider === 'claude'}
+        showBypassToggle={allowBypass && shellProvider === 'claude'}
         bypassEnabled={bypassPermissions}
         onToggleBypass={handleToggleBypassPermissions}
         bypassLabel={t('shell.actions.bypass')}

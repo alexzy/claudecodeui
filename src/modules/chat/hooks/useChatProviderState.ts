@@ -102,6 +102,8 @@ type UseChatProviderStateArgs = {
   selectedProject: Project | null;
   /** Bumped on every New Session click, which starts a new chat even in place. */
   newSessionTrigger?: number;
+  /** Whether the account may use the modes in which an agent acts without asking. */
+  allowBypass?: boolean;
   /**
    * The chat's own session id (useChatSessionState): set when a new chat
    * creates its session, kept while that first reply runs before navigation
@@ -197,6 +199,7 @@ export function useChatProviderState({
   selectedProject,
   newSessionTrigger,
   currentSessionId = null,
+  allowBypass = true,
 }: UseChatProviderStateArgs) {
   const [permissionMode, setPermissionMode] = useState<PermissionMode>('default');
   const [pendingPermissionRequests, setPendingPermissionRequests] = useState<PendingPermissionRequest[]>([]);
@@ -343,15 +346,17 @@ export function useChatProviderState({
     return () => {
       cancelled = true;
     };
-  }, []);
+    // The server leaves out the modes this account may not use.
+  }, [allowBypass]);
 
   const getPermissionModesForProvider = useCallback((targetProvider: LLMProvider): PermissionMode[] => {
     const capabilityModes = providerCapabilities?.[targetProvider]?.permissionModes;
     if (capabilityModes && capabilityModes.length > 0) {
       return capabilityModes as PermissionMode[];
     }
-    return FALLBACK_PERMISSION_MODES[targetProvider] ?? ['default'];
-  }, [providerCapabilities]);
+    const fallback = FALLBACK_PERMISSION_MODES[targetProvider] ?? ['default'];
+    return allowBypass ? fallback : fallback.filter((mode) => mode !== 'auto' && mode !== 'bypassPermissions');
+  }, [allowBypass, providerCapabilities]);
 
   const getDefaultPermissionModeForProvider = useCallback((targetProvider: LLMProvider): PermissionMode => {
     const modes = getPermissionModesForProvider(targetProvider);

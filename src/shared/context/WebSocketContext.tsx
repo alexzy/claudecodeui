@@ -39,6 +39,9 @@ type WebSocketContextType = {
   connectionStatus: ConnectionStatus;
 };
 
+/** Close code the server sends when an administrator, or the user, changed the account. */
+const ACCOUNT_CHANGED_CLOSE_CODE = 1012;
+
 const WebSocketContext = createContext<WebSocketContextType | null>(null);
 
 export const useWebSocket = () => {
@@ -75,7 +78,7 @@ const useWebSocketProviderState = (): WebSocketContextType => {
   // not read as a lost connection, or every page load would flash the indicator.
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const { isLoading: isAuthLoading, token, user } = useAuth();
+  const { isLoading: isAuthLoading, token, user, refreshUser } = useAuth();
 
   const dispatch = useCallback((event: ServerEvent) => {
     for (const listener of listenersRef.current) {
@@ -121,7 +124,7 @@ const useWebSocketProviderState = (): WebSocketContextType => {
         }
       };
 
-      websocket.onclose = () => {
+      websocket.onclose = ({ code }) => {
         if (wsRef.current !== websocket) {
           return;
         }
@@ -134,7 +137,15 @@ const useWebSocketProviderState = (): WebSocketContextType => {
         // Attempt to reconnect after 3 seconds
         reconnectTimeoutRef.current = setTimeout(() => {
           if (unmountedRef.current) return; // Prevent reconnection if unmounted
-          connect();
+          if (code !== ACCOUNT_CHANGED_CLOSE_CODE) {
+            connect();
+            return;
+          }
+          // The new user object makes the effect below reconnect; an ended
+          // login signs out. Neither happens while the server restarts.
+          void refreshUser().then((isRefreshed) => {
+            if (!isRefreshed) connect();
+          });
         }, 3000);
       };
 
@@ -145,7 +156,7 @@ const useWebSocketProviderState = (): WebSocketContextType => {
     } catch (error) {
       console.error('Error creating WebSocket connection:', error);
     }
-  }, [dispatch, isAuthLoading, token, user]); // reconnect with current authentication state
+  }, [dispatch, isAuthLoading, refreshUser, token, user]); // reconnect with current authentication state
 
   // Declared after `connect` so the effect body does not reference it before
   // initialization. `connect` is memoized on [dispatch, isAuthLoading, token,

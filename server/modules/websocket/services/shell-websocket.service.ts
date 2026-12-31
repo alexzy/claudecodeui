@@ -5,6 +5,7 @@ import path from 'node:path';
 import pty, { type IPty } from 'node-pty';
 import { WebSocket, type RawData } from 'ws';
 
+import { getAccountAccess } from '@/modules/access/index.js';
 import { resolveCodexCommandLine } from '@/modules/providers/index.js';
 import type { AuthenticatedWebSocketUser } from '@/shared/types.js';
 import { parseIncomingJsonObject, stripAnsiSequences } from '@/shared/utils.js';
@@ -36,6 +37,7 @@ type PtySessionEntry = {
   // output, or the moment its client detached if that came later. A detached
   // pty is only ended once it has been quiet for the whole timeout.
   lastActivityAt: number;
+  userId: string | number | null;
   projectPath: string;
   sessionId: string | null;
   // The app theme a Claude CLI in this pty was launched for; null for any other
@@ -129,8 +131,8 @@ type ShellWebSocketDependencies = {
   spawnPty?: typeof pty.spawn;
   /** Program and arguments that start Codex; tests replace the real resolver. */
   resolveCodexCommandLine?: () => string[] | null;
-  /** Whether this account may open a terminal in this folder; everyone may when omitted. */
-  canOpenShell?: (user: AuthenticatedWebSocketUser | undefined, projectPath: string) => boolean;
+  /** What an account may do; tests replace the real lookup. */
+  getAccess?: typeof getAccountAccess;
 };
 
 /**
@@ -582,6 +584,20 @@ function scheduleDetachedPtyCleanup(
 }
 
 /**
+ * Used by this module's websocket gateway when an account changed. Its
+ * terminals were started with what it could do before, so all of them end; one
+ * that is still allowed starts again when the page reconnects.
+ */
+export function endShellsOfAccount(userId: number): void {
+  for (const [key, session] of ptySessionsMap) {
+    if (Number(session.userId ?? Number.NaN) !== userId) continue;
+    if (session.timeoutId) clearTimeout(session.timeoutId);
+    ptySessionsMap.delete(key);
+    session.pty.kill();
+  }
+}
+
+/**
  * Used by this module's websocket gateway to connect the standalone Shell UI
  * to a retained PTY while keeping process lifecycle ownership on the server.
  */
@@ -592,6 +608,7 @@ export function handleShellConnection(
 ): void {
   console.log('[INFO] Shell websocket connected');
 
+  const userId = user?.id ?? user?.userId ?? null;
   let shellProcess: IPty | null = null;
   let ptySessionKey: string | null = null;
   let urlDetectionBuffer = '';
@@ -619,11 +636,18 @@ export function handleShellConnection(
 
         // Checked before the lookup below, so a refused account can neither start
         // a process nor attach to one that is already running.
-        if (dependencies.canOpenShell && !dependencies.canOpenShell(user, path.resolve(projectPath))) {
+        const access = (dependencies.getAccess ?? getAccountAccess)(userId);
+        if (
+          !access.allowShell
+          || !access.canAccessPath(path.resolve(projectPath))
+          || (sessionId && !access.canAccessSession(sessionId))
+        ) {
           ws.send(JSON.stringify({ type: 'error', message: 'Terminal access denied' }));
           ws.close(1008, 'Terminal access denied');
           return;
         }
+
+        if (!access.allowBypass) data.bypassPermissions = false;
 
         urlDetectionBuffer = '';
         announcedAuthUrls.clear();
@@ -642,7 +666,8 @@ export function handleShellConnection(
           : isPlainShell
             ? `_cmd_${Buffer.from(initialCommand).toString('base64').slice(0, 16)}`
             : '';
-        ptySessionKey = `${projectPath}_${sessionId ?? 'default'}${commandSuffix}`;
+        // Per account: two people in one project must not take over each other's terminal.
+        ptySessionKey = `${userId ?? ''}_${projectPath}_${sessionId ?? 'default'}${commandSuffix}`;
 
         if (isLoginCommand || forceRestart) {
           const oldSession = ptySessionsMap.get(ptySessionKey);
@@ -748,6 +773,7 @@ export function handleShellConnection(
           buffer: [],
           timeoutId: null,
           lastActivityAt: Date.now(),
+          userId,
           projectPath,
           sessionId,
           claudeColorScheme,

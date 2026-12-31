@@ -3,8 +3,9 @@ import path from 'node:path';
 
 import { projectsDb, sessionsDb } from '@/modules/database/index.js';
 import { sessionSynchronizerService } from '@/modules/providers/index.js';
-import { WS_OPEN_STATE, connectedClients } from '@/modules/websocket/index.js';
-import type { RealtimeClientConnection, SessionForkAncestor } from '@/shared/types.js';
+import { getAccountAccess } from '@/modules/access/index.js';
+import { broadcastToConnectedClients } from '@/modules/websocket/index.js';
+import type { SessionForkAncestor } from '@/shared/types.js';
 import { AppError } from '@/shared/utils.js';
 
 type SessionSummary = {
@@ -54,6 +55,8 @@ type GetProjectsWithSessionsOptions = {
   skipSynchronization?: boolean;
   sessionsLimit?: number;
   sessionsOffset?: number;
+  /** Leaves out the projects the asking account may not see. */
+  canAccessPath: (projectPath: string) => boolean;
 };
 
 type SessionPaginationOptions = {
@@ -164,7 +167,7 @@ function readProjectSessionsPageByPath(
   };
 }
 
-// Broadcast progress to all connected WebSocket clients.
+// Broadcast progress to the connected WebSocket clients that may see the project.
 // Uses the unified `kind` envelope like every other websocket frame.
 function broadcastProgress(progress: ProgressUpdate) {
   const message = JSON.stringify({
@@ -172,29 +175,26 @@ function broadcastProgress(progress: ProgressUpdate) {
     ...progress,
   });
 
-  connectedClients.forEach((client: RealtimeClientConnection) => {
-    if (client.readyState === WS_OPEN_STATE) {
-      client.send(message);
-    }
-  });
+  broadcastToConnectedClients(message, (userId) =>
+    !progress.currentProject || getAccountAccess(userId).canAccessPath(progress.currentProject));
 }
 
 /**
  * Reads all projects from DB and returns normalized session summaries.
  */
 export async function getProjectsWithSessions(
-  options: GetProjectsWithSessionsOptions = {}
+  options: GetProjectsWithSessionsOptions,
 ): Promise<ProjectListItem[]> {
   if (!options.skipSynchronization) {
     await sessionSynchronizerService.synchronizeSessions();
   }
 
-  const projectRows = projectsDb.getProjectPaths() as Array<{
+  const projectRows = (projectsDb.getProjectPaths() as Array<{
     project_id: string;
     project_path: string;
     custom_project_name?: string | null;
     isStarred?: number;
-  }>;
+  }>).filter((row) => options.canAccessPath(row.project_path));
   const totalProjects = projectRows.length;
   const projects: ProjectListItem[] = [];
   let processedProjects = 0;
@@ -251,18 +251,18 @@ export async function getProjectsWithSessions(
  * conversation history in the archive view regardless of each session's flag.
  */
 export async function getArchivedProjectsWithSessions(
-  options: Pick<GetProjectsWithSessionsOptions, 'skipSynchronization'> = {},
+  options: Pick<GetProjectsWithSessionsOptions, 'skipSynchronization' | 'canAccessPath'>,
 ): Promise<ArchivedProjectListItem[]> {
   if (!options.skipSynchronization) {
     await sessionSynchronizerService.synchronizeSessions();
   }
 
-  const projectRows = projectsDb.getArchivedProjectPaths() as Array<{
+  const projectRows = (projectsDb.getArchivedProjectPaths() as Array<{
     project_id: string;
     project_path: string;
     custom_project_name?: string | null;
     isStarred?: number;
-  }>;
+  }>).filter((row) => options.canAccessPath(row.project_path));
 
   const archivedProjects: ArchivedProjectListItem[] = [];
 

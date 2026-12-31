@@ -5,7 +5,7 @@ export type { AnyRecord, ProviderRuntimeContext, ProviderRuntimeWriter } from '.
 // Database and Providers share the persisted session-pin summary contract.
 export type { SessionPinRecord } from './types.js';
 // Providers uses these shared request payloads, validators and response helpers.
-export type { CustomProviderModelEffort, CustomProviderModelInput, LLMProvider, McpScope, McpTransport, ProviderSkillCreateFile, ProviderSkillCreateInput, UpsertProviderMcpServerInput } from './types.js';
+export type { AccountAccess, CustomProviderModelEffort, CustomProviderModelInput, LLMProvider, McpScope, McpTransport, ProviderSkillCreateFile, ProviderSkillCreateInput, UpsertProviderMcpServerInput } from './types.js';
 export { AppError, asyncHandler, createApiSuccessResponse, SIDE_QUESTION_ID_PATTERN } from './utils.js';
 
 // Providers uses the shared history and runtime summary contracts through this barrel.

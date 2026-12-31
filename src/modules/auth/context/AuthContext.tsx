@@ -5,12 +5,16 @@ import type { ReactNode } from 'react';
 import { IS_PLATFORM } from '@/shared/utils';
 import { api, readApiErrorMessage } from '@/shared/api';
 import { AUTH_SESSION_EXPIRED_EVENT, AUTH_TOKEN_REFRESHED_EVENT, getAuthTokenRefreshDelay, isValidRefreshedToken, storeAuthToken } from '@/shared/authToken';
+import type { AccountCapabilities } from '@/shared/types';
 import { hydrateChatDrafts, resetChatDrafts } from '@/shared/chatDrafts';
 import { hydrateUserPreferences, resetUserPreferences } from '@/shared/userSettings';
 /** The signed-in account held by AuthContext - a required `username` plus an optional id and any additional fields the auth API returns - and should be read through `useAuth()` rather than re-derived from raw auth responses. */
 type AuthUser = {
   id?: number | string;
   username: string;
+  role?: 'admin' | 'member';
+  allowShell?: boolean;
+  allowBypass?: boolean;
   [key: string]: unknown;
 };
 
@@ -54,6 +58,8 @@ type AuthContextValue = {
   register: (username: string, password: string) => Promise<AuthActionResult>;
   logout: () => void;
   refreshOnboardingStatus: () => Promise<void>;
+  /** Reads the account again after an administrator changed it; resolves false when it could not be read. */
+  refreshUser: () => Promise<boolean>;
 };
 
 type AuthProviderProps = {
@@ -87,6 +93,24 @@ export function useAuth(): AuthContextValue {
   }
 
   return context;
+}
+
+const FULL_ACCESS: AccountCapabilities = { isAdmin: true, allowShell: true, allowBypass: true };
+
+/**
+ * Used by the sidebar, project-workspace, chat, shell, settings, git-panel,
+ * command-palette, plugins and browser-use modules to leave out what the server
+ * would refuse this account. Only members are limited, so platform mode and
+ * components rendered without a session show everything.
+ */
+export function useAccountAccess(): AccountCapabilities {
+  const user = useContext(AuthContext)?.user;
+  return useMemo(
+    () => (user?.role === 'member'
+      ? { isAdmin: false, allowShell: Boolean(user.allowShell), allowBypass: Boolean(user.allowBypass) }
+      : FULL_ACCESS),
+    [user],
+  );
 }
 
 /** Used by App to expose the session, and its login/logout actions, to every module through useAuth. */
@@ -349,6 +373,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
     [publishSession, t],
   );
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const response = await api.auth.user();
+      const payload = response.ok ? await parseJsonSafely<AuthUserPayload>(response) : null;
+      if (!payload?.user) return false;
+      // Another tab may have stored a newer token, after a password change there.
+      setToken(readStoredToken());
+      setUser(payload.user);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const logout = useCallback(() => {
     // JWT logout is client-side: the server endpoint does not maintain a
     // revocation list, so clearing the session is the complete operation.
@@ -367,6 +405,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       register,
       logout,
       refreshOnboardingStatus,
+      refreshUser,
     }),
     [
       error,
@@ -376,6 +415,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       logout,
       needsSetup,
       refreshOnboardingStatus,
+      refreshUser,
       register,
       token,
       user,

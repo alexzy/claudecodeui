@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 
+import { announceAccountAccessChanged } from '@/modules/access/index.js';
 import { getConnection, userDb } from '@/modules/database/index.js';
 
 import { authenticateToken, generateToken } from './auth.middleware.js';
@@ -20,15 +21,19 @@ const databaseConnection = getConnection();
 const authService = createAuthService({
   users: {
     hasUsers: () => userDb.hasUsers(),
-    createUser: (username, passwordHash) => userDb.createUser(username, passwordHash),
+    createUser: (username, passwordHash) => userDb.createUser(username, passwordHash, 'admin'),
     getUserByUsername: (username) => userDb.getUserByUsername(username),
     updateLastLogin: (userId) => userDb.updateLastLogin(userId),
+    getUserById: (userId) => userDb.getUserById(userId),
+    getPasswordHash: (userId) => userDb.getPasswordHash(userId),
+    updatePassword: (userId, passwordHash) => userDb.updatePassword(userId, passwordHash),
   },
   transaction: {
     begin: () => databaseConnection.prepare('BEGIN').run(),
     commit: () => databaseConnection.prepare('COMMIT').run(),
     rollback: () => databaseConnection.prepare('ROLLBACK').run(),
   },
+  announceAccountChange: announceAccountAccessChanged,
   hashPassword: (password) => bcrypt.hash(password, 12),
   comparePassword: (password, passwordHash) => bcrypt.compare(password, passwordHash),
   generateToken,

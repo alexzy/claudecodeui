@@ -1,6 +1,7 @@
 import { Bell, BellOff, BellRing, Loader2, Play, Volume2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+import { useAccountAccess } from '@/modules/auth';
 import NotificationWebhookCard from '@/modules/settings/tabs/NotificationWebhookCard';
 import { Button } from '@/shared/ui';
 import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
@@ -43,6 +44,7 @@ export default function NotificationsSettingsTab({
   onEnableDesktopNotifications,
   onDisableDesktopNotifications,
 }: NotificationsSettingsTabProps) {
+  const { isAdmin } = useAccountAccess();
   const { t } = useTranslation('settings');
   const { speakSessionNames } = useUiPreferences();
   const setUiPreference = useSetUiPreference();
@@ -293,7 +295,7 @@ export default function NotificationsSettingsTab({
 
       <NotificationWebhookCard />
       {/* Hosted instances run in the cloud: there is no computer of the user's to keep awake. */}
-      {!IS_PLATFORM && <KeepAwakeSettingsCard />}
+      {!IS_PLATFORM && isAdmin && <KeepAwakeSettingsCard />}
     </div>
   );
 }

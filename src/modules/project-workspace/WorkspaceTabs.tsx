@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Tooltip, PillBar, Pill } from '@/shared/ui';
 import type { AppTab } from '@/shared/types';
 import { getLocalizedPluginText } from '@/shared/utils';
+import { useAccountAccess } from '@/modules/auth';
 import { usePlugins, PluginIcon } from '@/modules/plugins';
 
 type WorkspaceTabsProps = {
@@ -71,9 +72,11 @@ export default function WorkspaceTabs({
 }: WorkspaceTabsProps) {
   const { t, i18n } = useTranslation(['common', 'settings']);
   const { plugins } = usePlugins();
+  const { allowShell } = useAccountAccess();
+  const baseTabs = (isMobile ? BASE_TABS : DESKTOP_BASE_TABS).filter(({ id }) => allowShell || id !== 'shell');
 
   const builtInTabs: BuiltInTab[] = [
-    ...(isMobile ? BASE_TABS : DESKTOP_BASE_TABS),
+    ...baseTabs,
     ...(shouldShowBrowserTab ? [BROWSER_TAB] : []),
     ...(shouldShowTasksTab ? [TASKS_TAB] : []),
   ];
@@ -108,6 +111,9 @@ export default function WorkspaceTabs({
     tabButtons[nextIndex]?.focus();
     tabButtons[nextIndex]?.click();
   };
+
+  // Without the CLI view, Rendered can be the only one left, which needs no switch.
+  if (tabs.length < 2) return null;
 
   return (
     <PillBar

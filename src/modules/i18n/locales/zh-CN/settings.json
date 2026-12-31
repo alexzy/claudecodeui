@@ -137,7 +137,9 @@
     "browser": "浏览器",
     "notifications": "通知",
     "plugins": "插件",
-    "about": "关于"
+    "about": "关于",
+    "account": "我的账号",
+    "users": "用户管理"
   },
   "notifications": {
     "title": "通知",
@@ -955,6 +957,77 @@
     "teamManagementTitle": "团队管理",
     "teamManagementDescription": "为团队提供多用户支持、基于角色的访问控制和共享项目。",
     "licensed": "采用 AGPL-3.0 许可证",
-    "proCta": "CloudCLI Pro 专享"
+    "proCta": "CloudCLI Pro 专享",
+    "modified": "这是修改过的版本。",
+    "downloadSource": "下载源码",
+    "downloadFailed": "源码下载失败。"
+  },
+  "accountSettings": {
+    "title": "我的账号",
+    "logout": "退出登录",
+    "changePassword": "修改密码",
+    "changePasswordHint": "修改后，此账号在其他设备上的登录会失效。",
+    "passwordChanged": "密码已修改。",
+    "fields": {
+      "current": "当前密码",
+      "next": "新密码（至少 6 位）",
+      "repeated": "再次输入新密码"
+    },
+    "errors": {
+      "mismatch": "两次输入的新密码不一致。",
+      "AUTH_CURRENT_PASSWORD_WRONG": "当前密码不正确。",
+      "AUTH_CREDENTIALS_TOO_SHORT": "新密码至少 6 位。",
+      "failed": "密码修改失败。"
+    }
+  },
+  "userManagement": {
+    "title": "用户管理",
+    "description": "成员可以在分配给他们的项目里聊天、编辑文件和使用 Git。成员不能自行注册。",
+    "newAccount": "新建用户",
+    "username": "用户名",
+    "password": "密码（至少 6 位）",
+    "create": "创建",
+    "cancel": "取消",
+    "save": "保存",
+    "saved": "已保存。",
+    "you": "（你）",
+    "disabled": "已停用",
+    "disable": "停用账号",
+    "enable": "启用账号",
+    "disableHint": "停用后立即退出登录，且无法再登录。设置会保留。",
+    "newPassword": "新密码（至少 6 位）",
+    "resetPassword": "重置密码",
+    "passwordReset": "密码已重置，该账号的所有登录已失效。",
+    "projectCount_other": "{{count}} 个项目",
+    "loadFailed": "账号列表加载失败。",
+    "role": {
+      "label": "角色",
+      "admin": "管理员",
+      "member": "成员",
+      "adminHint": "管理员可以打开所有项目、使用所有功能并管理用户。"
+    },
+    "projects": {
+      "label": "可用项目",
+      "hint": "包含其下所有子目录。",
+      "none": "还没有项目。",
+      "notListed": "不在项目列表中"
+    },
+    "allowShell": {
+      "label": "Shell",
+      "hint": "原始视图和终端。"
+    },
+    "allowBypass": {
+      "label": "跳过权限确认",
+      "hint": "允许 AI 不经询问就执行命令和修改文件。"
+    },
+    "isolationWarning": "权限只在网页层面限制，所有操作都以同一个系统用户运行。开启 Shell 或跳过权限确认，等于给出该系统用户的全部权限；即使都不开，有意绕过的人仍可能让 AI 读取授权范围外的文件。请只给可信的人开账号。",
+    "errors": {
+      "ACCOUNT_USERNAME_TOO_SHORT": "用户名至少 3 个字符。",
+      "ACCOUNT_USERNAME_TAKEN": "用户名已被使用。",
+      "ACCOUNT_PASSWORD_TOO_SHORT": "密码至少 6 位。",
+      "ACCOUNT_PROJECT_UNKNOWN": "有项目已不存在，请刷新页面。",
+      "LAST_ADMIN": "不能停用最后一个管理员，也不能把其改为成员。",
+      "failed": "保存失败。"
+    }
   }
 }

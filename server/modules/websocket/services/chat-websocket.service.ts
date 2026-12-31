@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import type { WebSocket } from 'ws';
 
+import { getAccountAccess, restrictRunOptions } from '@/modules/access/index.js';
 import { sessionsDb } from '@/modules/database/index.js';
 import { notifyRunFailed } from '@/modules/notifications/index.js';
 import {
@@ -22,6 +23,7 @@ import {
   type ChatAttachmentDescriptor,
 } from '@/shared/image-attachments.js';
 import type {
+  AccountAccess,
   AnyRecord,
   AuthenticatedWebSocketRequest,
   LLMProvider,
@@ -97,6 +99,8 @@ export type ProviderRuntimeGateway = SideQuestionRuntime & {
 type ChatWebSocketDependencies = {
   /** Central dispatcher for every provider SDK/CLI runtime. */
   runtime: ProviderRuntimeGateway;
+  /** What an account may do; tests replace the real lookup. */
+  getAccess?: typeof getAccountAccess;
 };
 
 /**
@@ -315,7 +319,9 @@ async function dispatchRun(
     return { started: false, error: 'A run is already in progress for this session.' };
   }
 
-  const clientOptions = (data.options ?? {}) as AnyRecord;
+  // Here rather than where the message arrives, so queued and scheduled turns are held to it too.
+  const access = (dependencies.getAccess ?? getAccountAccess)(userId);
+  const clientOptions = restrictRunOptions(access, (data.options ?? {}) as AnyRecord);
   const command = typeof data.content === 'string' ? data.content : '';
 
   const uniqueAttachments = readVerifiedAttachments(clientOptions);
@@ -672,6 +678,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  */
 async function handleChatSteer(
   ws: WebSocket,
+  userId: string | number | null,
   data: AnyRecord,
   dependencies: ChatWebSocketDependencies
 ): Promise<void> {
@@ -693,7 +700,10 @@ async function handleChatSteer(
   }
 
   const run = chatRunRegistry.getRun(sessionId);
-  const steered = run?.status === 'running'
+  // The running turn keeps the permission mode it was started with, so a
+  // message from an account without the bypass must not join someone else's.
+  const mayJoin = run?.writer.userId === userId || (dependencies.getAccess ?? getAccountAccess)(userId).allowBypass;
+  const steered = run?.status === 'running' && mayJoin
     ? await dependencies.runtime.steer(provider, sessionId, content, {
       images: attachments.filter(isImageAttachmentDescriptor),
       files: attachments.filter((descriptor) => !isImageAttachmentDescriptor(descriptor)),
@@ -820,6 +830,7 @@ async function handleChatStopTask(
  */
 function handleChatSubscribe(
   ws: WebSocket,
+  access: AccountAccess,
   data: AnyRecord,
   dependencies: ChatWebSocketDependencies
 ): void {
@@ -833,7 +844,7 @@ function handleChatSubscribe(
     const sessionId = typeof (target as AnyRecord).sessionId === 'string'
       ? ((target as AnyRecord).sessionId as string).trim()
       : '';
-    if (!sessionId) {
+    if (!sessionId || !access.canAccessSession(sessionId)) {
       continue;
     }
 
@@ -885,16 +896,28 @@ function handleChatSubscribe(
  * pending approval resolver (Claude is the only provider with interactive
  * approvals today, but the message is intentionally provider-neutral).
  */
-function handlePermissionResponse(data: AnyRecord, dependencies: ChatWebSocketDependencies): void {
+function handlePermissionResponse(
+  access: AccountAccess,
+  data: AnyRecord,
+  dependencies: ChatWebSocketDependencies,
+): void {
   if (typeof data.requestId !== 'string' || data.requestId.length === 0) {
     return;
+  }
+
+  // The request id alone does not say whose session it belongs to, so a member
+  // names the session (already checked) and the request has to be one of its own.
+  if (!access.isAdmin) {
+    const pending = dependencies.runtime.getPendingApprovalsForSession(readRequiredSessionId(data) ?? '') as AnyRecord[];
+    if (!pending.some((approval) => approval.requestId === data.requestId)) return;
   }
 
   dependencies.runtime.resolveToolApproval(data.requestId, {
     allow: Boolean(data.allow),
     updatedInput: data.updatedInput,
     message: typeof data.message === 'string' ? data.message : undefined,
-    rememberEntry: data.rememberEntry,
+    // Remembering approves later calls unseen, so it takes the right to skip approvals.
+    rememberEntry: access.allowBypass ? data.rememberEntry : undefined,
   });
 }
 
@@ -908,7 +931,7 @@ function handlePermissionResponse(data: AnyRecord, dependencies: ChatWebSocketDe
  * - `chat.abort`               { sessionId }
  * - `chat.stop-task`           { sessionId, taskId }
  * - `chat.subscribe`           { sessions: [{ sessionId, lastSeq? }] }
- * - `chat.permission-response` { requestId, allow, updatedInput?, message?, rememberEntry? }
+ * - `chat.permission-response` { requestId, sessionId, allow, updatedInput?, message?, rememberEntry? }
  *
  * Outbound protocol (server to client): every frame is `kind`-based — either
  * a provider `NormalizedMessage` (with `seq`) or a gateway event
@@ -943,7 +966,10 @@ export async function runDetachedChatTurn(
   },
   dependencies: ChatWebSocketDependencies,
 ): Promise<{ started: boolean; error: string | null }> {
-  const session = sessionsDb.getSessionById(input.sessionId);
+  // Checked when the turn is due: the account may have lost the project, or been disabled, since it was written.
+  const session = (dependencies.getAccess ?? getAccountAccess)(input.userId).canAccessSession(input.sessionId)
+    ? sessionsDb.getSessionById(input.sessionId)
+    : null;
   if (!session) {
     return { started: false, error: 'The session no longer exists.' };
   }
@@ -1001,6 +1027,15 @@ export function handleChatConnection(
       const data = parsed as AnyRecord;
       const messageType = typeof data.type === 'string' ? data.type : '';
 
+      // Every message that names a session is refused here for a session the
+      // account may not open, with the answer an unknown session gets.
+      const access = (dependencies.getAccess ?? getAccountAccess)(userId);
+      const namedSessionId = readRequiredSessionId(data);
+      if (!access.isAdmin && namedSessionId && !access.canAccessSession(namedSessionId)) {
+        sendProtocolError(ws, 'SESSION_NOT_FOUND', `Session "${namedSessionId}" was not found.`, namedSessionId);
+        return;
+      }
+
       switch (messageType) {
         case 'chat.edit-send':
           await handleChatEditSend(ws, userId, data, dependencies);
@@ -1012,7 +1047,7 @@ export function handleChatConnection(
           handleChatSideQuestion(ws, data, dependencies);
           return;
         case 'chat.steer':
-          await handleChatSteer(ws, data, dependencies);
+          await handleChatSteer(ws, userId, data, dependencies);
           return;
         case 'chat.abort':
           await handleChatAbort(ws, data, dependencies);
@@ -1021,10 +1056,10 @@ export function handleChatConnection(
           await handleChatStopTask(ws, data, dependencies);
           return;
         case 'chat.subscribe':
-          handleChatSubscribe(ws, data, dependencies);
+          handleChatSubscribe(ws, access, data, dependencies);
           return;
         case 'chat.permission-response':
-          handlePermissionResponse(data, dependencies);
+          handlePermissionResponse(access, data, dependencies);
           return;
         default:
           sendProtocolError(ws, 'UNKNOWN_MESSAGE_TYPE', `Unknown message type "${messageType}".`);

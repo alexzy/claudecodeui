@@ -1,8 +1,10 @@
 import { Cloud, ExternalLink, MessageSquare, Star, Users } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CLOUDCLI_WORDMARK_FONT_FAMILY } from '@/shared/constants';
-import { IS_PLATFORM } from '@/shared/utils';
+import { api } from '@/shared/api';
+import { IS_PLATFORM, downloadBlob } from '@/shared/utils';
 import { useVersionCheck } from '@/shared/hooks/useVersionCheck';
 import PremiumFeatureCard from '@/modules/settings/PremiumFeatureCard';
 
@@ -31,6 +33,13 @@ function DiscordIcon({ className }: { className?: string }) {
 export default function AboutTab() {
   const { t } = useTranslation('settings');
   const { updateAvailable, latestVersion, currentVersion, releaseInfo } = useVersionCheck('siteboon', 'claudecodeui');
+  // Shown under the link, as a download that never starts looks like a dead link.
+  const [hasDownloadFailed, setHasDownloadFailed] = useState(false);
+  const downloadSource = async () => {
+    const response = await api.system.source().catch(() => null);
+    setHasDownloadFailed(!response?.ok);
+    if (response?.ok) downloadBlob(await response.blob(), `cloudcli-${currentVersion}-custom-source.tar.gz`);
+  };
   const releasesUrl = releaseInfo?.htmlUrl || `${GITHUB_REPO_URL}/releases`;
 
   return (
@@ -165,8 +174,12 @@ export default function AboutTab() {
       {/* License */}
       <div className="border-t border-border/50 pt-4">
         <p className="text-xs text-muted-foreground/60">
-          {t('about.licensed')}
+          {t('about.licensed')} {t('about.modified')}{' '}
+          <button type="button" onClick={() => void downloadSource()} className="underline hover:text-foreground">
+            {t('about.downloadSource')}
+          </button>
         </p>
+        {hasDownloadFailed && <p role="alert" className="mt-1 text-xs text-red-600">{t('about.downloadFailed')}</p>}
       </div>
     </div>
   );

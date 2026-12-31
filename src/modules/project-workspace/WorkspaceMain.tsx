@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, type Dispatch, type SetStateAction, useState } from 'react';
 
+import { useAccountAccess } from '@/modules/auth';
 import { ChatInterface } from '@/modules/chat';
 import { FileTree } from '@/modules/file-tree';
 import { StandaloneShell } from '@/modules/standalone-shell';
@@ -72,6 +73,7 @@ function WorkspaceMain({
 
   const { tasksEnabled, isTaskMasterInstalled } = useTasksSettings();
   const browserUseEnabled = useBrowserUseEnabled();
+  const { allowShell } = useAccountAccess();
 
   useTaskMasterProjectSync(selectedProject);
   const setPreference = useSetUiPreference();
@@ -82,7 +84,7 @@ function WorkspaceMain({
   // CLI only once the user asks for it, because opening one starts a process.
   const rawTargetKey = `${selectedProject?.projectId ?? ''}:${selectedSession?.id ?? ''}`;
   const [startedRawKey, setStartedRawKey] = useState<string | null>(null);
-  if (activeTab === 'shell' && startedRawKey !== rawTargetKey) setStartedRawKey(rawTargetKey);
+  if (allowShell && activeTab === 'shell' && startedRawKey !== rawTargetKey) setStartedRawKey(rawTargetKey);
 
   const shouldShowTasksTab = Boolean(tasksEnabled && isTaskMasterInstalled);
   const shouldShowBrowserTab = browserUseEnabled;
@@ -118,6 +120,12 @@ function WorkspaceMain({
       setActiveTab('chat');
     }
   }, [shouldShowBrowserTab, activeTab, setActiveTab]);
+
+  useEffect(() => {
+    if (!allowShell && activeTab === 'shell') {
+      setActiveTab('chat');
+    }
+  }, [allowShell, activeTab, setActiveTab]);
 
   // On desktop files and source control live in the sidebar. A tab stored by an
   // earlier version, or set by a caller that predates this, is sent there.
@@ -218,7 +226,7 @@ function WorkspaceMain({
             </div>
           )}
 
-          {startedRawKey === rawTargetKey && (
+          {allowShell && startedRawKey === rawTargetKey && (
             // `invisible` keeps the box measurable: a terminal inside a
             // `display: none` parent would refit itself to zero columns.
             <div className={`absolute inset-0 overflow-hidden ${activeTab === 'shell' ? '' : 'invisible'}`}>
@@ -263,7 +271,7 @@ function WorkspaceMain({
           )}
           </div>
 
-          {!isMobile && (
+          {!isMobile && allowShell && (
             <WorkspaceTerminalPanel project={selectedProject} isOpen={isTerminalOpen} onClose={toggleTerminal} />
           )}
         </div>

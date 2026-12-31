@@ -1943,6 +1943,8 @@ export function useChatComposerState({
         sendMessage({
           type: 'chat.permission-response',
           requestId,
+          // The server lets a member answer only for a session it names.
+          sessionId: selectedSession?.id ?? currentSessionId,
           allow: Boolean(decision?.allow),
           updatedInput: decision?.updatedInput,
           message: decision?.message,
@@ -1954,7 +1956,7 @@ export function useChatComposerState({
         previous.filter((request) => !validIds.includes(request.requestId)),
       );
     },
-    [sendMessage, setPendingPermissionRequests],
+    [currentSessionId, selectedSession?.id, sendMessage, setPendingPermissionRequests],
   );
 
   const [isInputFocused, setIsInputFocused] = useState(false);

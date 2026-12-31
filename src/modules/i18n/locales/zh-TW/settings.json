@@ -115,7 +115,9 @@
     "computer": "電腦使用",
     "notifications": "通知",
     "plugins": "外掛",
-    "about": "關於"
+    "about": "關於",
+    "account": "我的帳號",
+    "users": "使用者管理"
   },
   "notifications": {
     "title": "通知",
@@ -621,5 +623,78 @@
     "installAriaLabel": "外掛 git 儲存庫 URL",
     "tab": "分頁",
     "runningStatus": "執行中"
+  },
+  "accountSettings": {
+    "title": "我的帳號",
+    "logout": "登出",
+    "changePassword": "變更密碼",
+    "changePasswordHint": "變更後，此帳號在其他裝置上的登入會失效。",
+    "passwordChanged": "密碼已變更。",
+    "fields": {
+      "current": "目前密碼",
+      "next": "新密碼（至少 6 個字元）",
+      "repeated": "再次輸入新密碼"
+    },
+    "errors": {
+      "mismatch": "兩次輸入的新密碼不一致。",
+      "AUTH_CURRENT_PASSWORD_WRONG": "目前密碼不正確。",
+      "AUTH_CREDENTIALS_TOO_SHORT": "新密碼至少 6 個字元。",
+      "failed": "密碼變更失敗。"
+    }
+  },
+  "userManagement": {
+    "title": "使用者管理",
+    "description": "成員可以在分配給他們的專案中聊天、編輯檔案和使用 Git。成員不能自行註冊。",
+    "newAccount": "新增使用者",
+    "username": "使用者名稱",
+    "password": "密碼（至少 6 個字元）",
+    "create": "建立",
+    "cancel": "取消",
+    "save": "儲存",
+    "saved": "已儲存。",
+    "you": "（你）",
+    "disabled": "已停用",
+    "disable": "停用帳號",
+    "enable": "啟用帳號",
+    "disableHint": "停用後立即登出，且無法再登入。設定會保留。",
+    "newPassword": "新密碼（至少 6 個字元）",
+    "resetPassword": "重設密碼",
+    "passwordReset": "密碼已重設，該帳號的所有登入已失效。",
+    "projectCount_other": "{{count}} 個專案",
+    "loadFailed": "帳號清單載入失敗。",
+    "role": {
+      "label": "角色",
+      "admin": "管理員",
+      "member": "成員",
+      "adminHint": "管理員可以開啟所有專案、使用所有功能並管理使用者。"
+    },
+    "projects": {
+      "label": "可用專案",
+      "hint": "包含其下所有子目錄。",
+      "none": "還沒有專案。",
+      "notListed": "不在專案清單中"
+    },
+    "allowShell": {
+      "label": "Shell",
+      "hint": "原始檢視和終端機。"
+    },
+    "allowBypass": {
+      "label": "略過權限確認",
+      "hint": "允許 AI 不經詢問就執行命令和修改檔案。"
+    },
+    "isolationWarning": "權限只在網頁層面限制，所有操作都以同一個系統使用者執行。開啟 Shell 或略過權限確認，等於給出該系統使用者的全部權限；即使都不開，有意繞過的人仍可能讓 AI 讀取授權範圍外的檔案。請只給可信任的人開帳號。",
+    "errors": {
+      "ACCOUNT_USERNAME_TOO_SHORT": "使用者名稱至少 3 個字元。",
+      "ACCOUNT_USERNAME_TAKEN": "使用者名稱已被使用。",
+      "ACCOUNT_PASSWORD_TOO_SHORT": "密碼至少 6 個字元。",
+      "ACCOUNT_PROJECT_UNKNOWN": "有專案已不存在，請重新整理頁面。",
+      "LAST_ADMIN": "不能停用最後一個管理員，也不能將其改為成員。",
+      "failed": "儲存失敗。"
+    }
+  },
+  "about": {
+    "modified": "這是修改過的版本。",
+    "downloadSource": "下載原始碼",
+    "downloadFailed": "原始碼下載失敗。"
   }
 }

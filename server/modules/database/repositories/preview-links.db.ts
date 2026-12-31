@@ -2,10 +2,10 @@ import { getConnection } from '@/modules/database/connection.js';
 
 /** Preview uses this repository to keep each user's links to page folders, which last until they are revoked. */
 export const previewLinksDb = {
-  getRootPath(linkId: string): string | null {
-    const row = getConnection().prepare('SELECT root_path FROM preview_links WHERE link_id = ?')
-      .get(linkId) as { root_path: string } | undefined;
-    return row?.root_path ?? null;
+  get(linkId: string): { rootPath: string; userId: number } | null {
+    const row = getConnection().prepare('SELECT root_path, user_id FROM preview_links WHERE link_id = ?')
+      .get(linkId) as { root_path: string; user_id: number } | undefined;
+    return row ? { rootPath: row.root_path, userId: row.user_id } : null;
   },
 
   /** Keeps the link a user already has to a folder, so one shared earlier goes on working; returns the id in use. */

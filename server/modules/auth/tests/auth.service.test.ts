@@ -14,7 +14,11 @@ function createDependencies(overrides: Partial<AuthDependencies> = {}): AuthDepe
       createUser: (username, passwordHash) => ({ id: 1, username, password_hash: passwordHash }),
       getUserByUsername: () => undefined,
       updateLastLogin: () => undefined,
+      getUserById: () => undefined,
+      getPasswordHash: () => undefined,
+      updatePassword: () => undefined,
     },
+    announceAccountChange: () => undefined,
     transaction: {
       begin: () => undefined,
       commit: () => undefined,
@@ -47,6 +51,9 @@ test('register hashes credentials and commits through injected dependencies', as
       },
       getUserByUsername: () => undefined,
       updateLastLogin: (userId) => operations.push(`login:${userId}`),
+      getUserById: () => undefined,
+      getPasswordHash: () => undefined,
+      updatePassword: () => undefined,
     },
   }));
 
@@ -64,6 +71,9 @@ test('login rejects an invalid password without issuing a token', async () => {
       createUser: () => { throw new Error('unused'); },
       getUserByUsername: () => ({ id: 1, username: 'alice', password_hash: 'hash' }),
       updateLastLogin: () => undefined,
+      getUserById: () => undefined,
+      getPasswordHash: () => undefined,
+      updatePassword: () => undefined,
     },
     comparePassword: async () => false,
     generateToken: () => {

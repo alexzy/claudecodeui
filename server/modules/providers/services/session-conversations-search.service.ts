@@ -59,6 +59,8 @@ type SearchSessionConversationsInput = {
   limit: number;
   /** Looks only through this project's sessions; an unknown id finds nothing. */
   projectId?: string;
+  /** Leaves out sessions of projects the asking account may not see. */
+  canAccessPath: (projectPath: string | null) => boolean;
   signal?: AbortSignal;
   onTitleResults?: (results: SessionTitleSearchResult[]) => void;
   onProgress?: (update: SessionConversationSearchProgressUpdate) => void;
@@ -1145,6 +1147,7 @@ export async function searchConversations(
   signal: AbortSignal | null = null,
   onTitleResults: ((results: SessionTitleSearchResult[]) => void) | null = null,
   projectId: string | null = null,
+  canAccessPath: (projectPath: string | null) => boolean = () => true,
 ): Promise<{
   results: ProjectConversationResult[];
   titleResults: SessionTitleSearchResult[];
@@ -1166,7 +1169,7 @@ export async function searchConversations(
 
   // Narrowed before anything is counted, so other projects cannot use up the limit.
   const projectPath = projectId ? projectsDb.getProjectPathById(projectId) : null;
-  const activeSessions = sessionsDb.getAllSessions().filter((session) =>
+  const activeSessions = sessionsDb.getAllSessions().filter((session) => canAccessPath(session.project_path)).filter((session) =>
     !projectId || (projectPath !== null && session.project_path?.trim() === projectPath));
   const titleResults = findSessionTitleResults(activeSessions, safeQuery, safeLimit);
   onTitleResults?.(titleResults);
@@ -1313,6 +1316,7 @@ export const sessionConversationsSearchService = {
       input.signal ?? null,
       input.onTitleResults ?? null,
       input.projectId ?? null,
+      input.canAccessPath,
     );
   },
 };

@@ -195,7 +195,7 @@ test('recent sessions map project metadata and preserve database pagination', { 
     projectsDb.updateCustomProjectName('/tmp/recent-project', 'Recent Project');
 
     const project = projectsDb.getProjectPath('/tmp/recent-project');
-    const page = sessionsService.listRecentSessions(1, 0);
+    const page = sessionsService.listRecentSessions(1, 0, { isAdmin: true, canAccessPath: () => true });
 
     assert.deepEqual(page, {
       conversations: [{
@@ -351,7 +351,7 @@ test('running sessions list a session whose background work outlived its turn', 
     await withClaudeCliRegistry([], async () => await withProviders(
       { claude: { run: async () => undefined, abort: () => false, listBackgroundWork: () => [{ sessionId: 'held-session', tasks }] } },
       async () => {
-        assert.deepEqual(await sessionsService.listRunningSessions(), [{
+        assert.deepEqual(await sessionsService.listRunningSessions(null), [{
           sessionId: 'held-session',
           provider: 'claude',
           startedAt: 1_000,
@@ -383,7 +383,7 @@ test('running sessions carry their tasks on a chat run that is still going', { c
         codex: { run: async () => undefined, abort: () => false },
       },
       async () => {
-        const sessions = await sessionsService.listRunningSessions();
+        const sessions = await sessionsService.listRunningSessions(null);
         assert.equal(sessions.length, 1, 'a session with a running chat run is listed once');
         assert.deepEqual(sessions[0], {
           sessionId: 'busy-session',
@@ -408,7 +408,7 @@ test('running sessions with no background work are the chat runs alone', { concu
     await withClaudeCliRegistry([], async () => await withProviders(
       { codex: { run: async () => undefined, abort: () => false } },
       async () => {
-        assert.deepEqual(await sessionsService.listRunningSessions(), [{
+        assert.deepEqual(await sessionsService.listRunningSessions(null), [{
           sessionId: 'plain-session', provider: 'codex', startedAt: run.startedAt, lastSeq: 0,
         }]);
       },
@@ -428,7 +428,7 @@ test('running sessions report a turn driven by the Claude CLI', { concurrency: f
       async () => await withProviders(
         { claude: { run: async () => undefined, abort: () => false } },
         async () => {
-          assert.deepEqual(await sessionsService.listRunningSessions(), [{
+          assert.deepEqual(await sessionsService.listRunningSessions(null), [{
             sessionId: 'cli-session',
             provider: 'claude',
             startedAt: 4_000,
@@ -457,7 +457,7 @@ test('running sessions ignore registry files a crash left behind', { concurrency
       async () => await withProviders(
         { claude: { run: async () => undefined, abort: () => false } },
         async () => {
-          assert.deepEqual(await sessionsService.listRunningSessions(), []);
+          assert.deepEqual(await sessionsService.listRunningSessions(null), []);
         },
       ),
     );
@@ -478,7 +478,7 @@ test('a CLI turn does not duplicate a session already running a chat run', { con
       async () => await withProviders(
         { claude: { run: async () => undefined, abort: () => false } },
         async () => {
-          const sessions = await sessionsService.listRunningSessions();
+          const sessions = await sessionsService.listRunningSessions(null);
           assert.equal(sessions.length, 1, 'the chat run already covers this session');
           assert.equal(sessions[0].canInterrupt, undefined, 'the interruptible chat run entry wins');
         },
@@ -501,7 +501,7 @@ test('an unreadable registry never fails the running-sessions poll', { concurren
         await withProviders(
           { claude: { run: async () => undefined, abort: () => false } },
           async () => {
-            const sessions = await sessionsService.listRunningSessions();
+            const sessions = await sessionsService.listRunningSessions(null);
             assert.deepEqual(sessions.map((session) => session.sessionId), ['safe-session']);
           },
         );
