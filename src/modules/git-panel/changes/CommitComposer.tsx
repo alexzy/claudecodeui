@@ -83,7 +83,7 @@ export default function CommitComposer({
         <div className="py-1">
           <button
             onClick={() => setIsCollapsed(false)}
-            className="flex h-8 w-full items-center justify-center gap-2 rounded-lg border border-border px-2.5 text-sm text-foreground transition-colors hover:bg-accent"
+            className="flex h-8 max-md:h-11 w-full items-center justify-center gap-2 rounded-lg border border-border px-2.5 text-sm text-foreground transition-colors hover:bg-accent"
           >
             <GitCommit className="h-3.5 w-3.5" />
             <span>{t('git:composer.commitFiles', { count: selectedFileCount })}</span>

@@ -56,7 +56,7 @@ export default function ShellHeader({
   if (dock) {
     const iconButtonClassName = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50';
     return (
-      <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+      <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card px-3 py-1 text-xs text-muted-foreground max-md:[&>button]:p-3">
         <span className={`h-2 w-2 shrink-0 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
         <span className="min-w-0 flex-1 truncate" title={dock.title}>{dock.title}</span>
         <button type="button" onClick={onRestart} disabled={disableRestart} title={restartTitle} aria-label={restartLabel} className={iconButtonClassName}>

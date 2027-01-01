@@ -146,7 +146,7 @@ export default function GitPanelHeader({
           <button
             onClick={() => setShowBranchDropdown((prev) => !prev)}
             title={currentBranch}
-            className={`flex max-w-full items-center rounded-lg transition-colors hover:bg-accent ${isMobile ? 'space-x-1.5 px-1.5 py-1' : 'space-x-2 px-3 py-1.5'}`}
+            className={`flex max-w-full items-center rounded-lg transition-colors hover:bg-accent ${isMobile ? 'space-x-1.5 px-1.5 py-1 max-md:py-2.5' : 'space-x-2 px-3 py-1.5'}`}
           >
             <GitBranch className={`shrink-0 text-muted-foreground ${isMobile ? 'h-3.5 w-3.5' : 'h-4 w-4'}`} />
             <span className="flex min-w-0 items-center gap-1">
@@ -257,7 +257,7 @@ export default function GitPanelHeader({
                   label={t('git:header.pullTitle', { n: behindCount, remote: remoteName })}
                   onClick={requestPullConfirmation}
                   disabled={anyPending}
-                  className="w-auto gap-1 px-1.5 text-xs text-primary hover:text-primary"
+                  className="w-auto max-md:w-auto gap-1 px-1.5 text-xs text-primary hover:text-primary"
                 >
                   {behindCount}
                 </IconButton>
@@ -269,7 +269,7 @@ export default function GitPanelHeader({
                   label={t('git:header.pushTitle', { n: aheadCount, remote: remoteName })}
                   onClick={requestPushConfirmation}
                   disabled={anyPending}
-                  className="w-auto gap-1 px-1.5 text-xs text-green-600 hover:text-green-600 dark:text-green-400"
+                  className="w-auto max-md:w-auto gap-1 px-1.5 text-xs text-green-600 hover:text-green-600 dark:text-green-400"
                 >
                   {aheadCount}
                 </IconButton>

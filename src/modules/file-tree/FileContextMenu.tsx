@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type TouchEvent as ReactTouchEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Download, FileText, FolderPlus, Pencil, RefreshCw, Trash2, Upload, type LucideIcon } from 'lucide-react';
 
+import { Portal } from '@/shared/ui';
 import { cn } from '@/shared/utils';
 
 type FileContextItem = {
@@ -29,6 +30,7 @@ type ContextMenuAction = {
 const CONTEXT_MENU_WIDTH = 200;
 const CONTEXT_MENU_HEIGHT = 300;
 const VIEWPORT_PADDING = 10;
+const LONG_PRESS_MS = 500;
 
 function calculateViewportSafePosition(clientX: number, clientY: number) {
   // Keep the context menu inside the visible viewport.
@@ -44,7 +46,7 @@ function calculateViewportSafePosition(clientX: number, clientY: number) {
   return { x: Math.max(VIEWPORT_PADDING, safeX), y: Math.max(VIEWPORT_PADDING, safeY) };
 }
 
-/** Rendered by FileTreeNode to show the right-click actions available on one file or directory row. */
+/** Rendered by FileTreeNode to show the right-click or long-press actions available on one file or directory row. */
 export default function FileContextMenu({
   children,
   item,
@@ -76,6 +78,9 @@ export default function FileContextMenu({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
+  // Runs while a finger rests on the row; null once it lifts, moves or has opened the menu.
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasLongPressedRef = useRef(false);
 
   const closeContextMenu = useCallback(() => {
     setIsMenuOpen(false);
@@ -88,6 +93,36 @@ export default function FileContextMenu({
     setMenuPosition(calculateViewportSafePosition(event.clientX, event.clientY));
     setIsMenuOpen(true);
   }, []);
+
+  // iOS has no contextmenu event, so a long press is timed here.
+  const cancelLongPress = useCallback(() => {
+    if (longPressTimerRef.current !== null) clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = null;
+  }, []);
+
+  useEffect(() => cancelLongPress, [cancelLongPress]);
+
+  const startLongPress = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
+    // Rows are nested in the menu of the whole tree, and the row's own is meant.
+    event.stopPropagation();
+    cancelLongPress();
+    hasLongPressedRef.current = false;
+    if (event.touches.length !== 1) return;
+    const { clientX, clientY } = event.touches[0];
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTimerRef.current = null;
+      hasLongPressedRef.current = true;
+      setMenuPosition(calculateViewportSafePosition(clientX, clientY));
+      setIsMenuOpen(true);
+    }, LONG_PRESS_MS);
+  }, [cancelLongPress]);
+
+  const endLongPress = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
+    cancelLongPress();
+    // Lifting the finger must not also open the file the menu is for.
+    if (hasLongPressedRef.current) event.preventDefault();
+    hasLongPressedRef.current = false;
+  }, [cancelLongPress]);
 
   const runMenuActionAndClose = useCallback((action?: () => void) => {
     closeContextMenu();
@@ -272,56 +307,65 @@ export default function FileContextMenu({
 
   return (
     <>
-      <div onContextMenu={openContextMenuAtCursor} className={cn('contents', className)}>
+      <div
+        onContextMenu={openContextMenuAtCursor}
+        onTouchStart={startLongPress}
+        onTouchMove={cancelLongPress}
+        onTouchEnd={endLongPress}
+        onTouchCancel={cancelLongPress}
+        className={cn('contents max-md:select-none max-md:[-webkit-touch-callout:none]', className)}
+      >
         {children}
       </div>
 
       {isMenuOpen && (
-        <div
-          ref={menuRef}
-          role="menu"
-          aria-label={t('fileTree.context.menuLabel', 'File context menu')}
-          style={{ position: 'fixed', left: menuPosition.x, top: menuPosition.y, zIndex: 9999 }}
-          className={cn(
-            'min-w-[180px] py-1 px-1',
-            'bg-popover border border-border rounded-lg shadow-lg',
-            'animate-in fade-in-0 zoom-in-95',
-            'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
-          )}
-        >
-          {isLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-sm text-muted-foreground">{t('fileTree.context.loading', 'Loading...')}</span>
-            </div>
-          ) : (
-            menuActions.map((action) => (
-              <Fragment key={action.key}>
-                {action.showDividerBefore && <div className="mx-2 my-1 h-px bg-border" />}
-                <button
-                  role="menuitem"
-                  tabIndex={action.isDisabled ? -1 : 0}
-                  disabled={isLoading || action.isDisabled}
-                  onClick={() => runMenuActionAndClose(action.onSelect)}
-                  className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2 text-sm text-left rounded-md transition-colors',
-                    'focus:outline-none focus:bg-accent',
-                    action.isDisabled
-                      ? 'opacity-50 cursor-not-allowed'
-                      : action.isDanger
-                      ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950'
-                      : 'hover:bg-accent',
-                    isLoading && 'pointer-events-none',
-                  )}
-                >
-                  {action.icon && <action.icon className="h-4 w-4 flex-shrink-0" />}
-                  <span className="flex-1">{action.label}</span>
-                  {action.shortcut && <span className="font-mono text-xs text-muted-foreground">{action.shortcut}</span>}
-                </button>
-              </Fragment>
-            ))
-          )}
-        </div>
+        <Portal>
+          <div
+            ref={menuRef}
+            role="menu"
+            aria-label={t('fileTree.context.menuLabel', 'File context menu')}
+            style={{ position: 'fixed', left: menuPosition.x, top: menuPosition.y, zIndex: 9999 }}
+            className={cn(
+              'min-w-[180px] py-1 px-1',
+              'bg-popover border border-border rounded-lg shadow-lg',
+              'animate-in fade-in-0 zoom-in-95',
+              'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+            )}
+          >
+            {isLoading ? (
+              <div className="flex items-center justify-center py-4">
+                <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-sm text-muted-foreground">{t('fileTree.context.loading', 'Loading...')}</span>
+              </div>
+            ) : (
+              menuActions.map((action) => (
+                <Fragment key={action.key}>
+                  {action.showDividerBefore && <div className="mx-2 my-1 h-px bg-border" />}
+                  <button
+                    role="menuitem"
+                    tabIndex={action.isDisabled ? -1 : 0}
+                    disabled={isLoading || action.isDisabled}
+                    onClick={() => runMenuActionAndClose(action.onSelect)}
+                    className={cn(
+                      'w-full flex items-center gap-3 px-3 py-2 text-sm text-left rounded-md transition-colors',
+                      'focus:outline-none focus:bg-accent',
+                      action.isDisabled
+                        ? 'opacity-50 cursor-not-allowed'
+                        : action.isDanger
+                        ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950'
+                        : 'hover:bg-accent',
+                      isLoading && 'pointer-events-none',
+                    )}
+                  >
+                    {action.icon && <action.icon className="h-4 w-4 flex-shrink-0" />}
+                    <span className="flex-1">{action.label}</span>
+                    {action.shortcut && <span className="font-mono text-xs text-muted-foreground">{action.shortcut}</span>}
+                  </button>
+                </Fragment>
+              ))
+            )}
+          </div>
+        </Portal>
       )}
     </>
   );

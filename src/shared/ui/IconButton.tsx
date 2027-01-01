@@ -31,11 +31,13 @@ export function IconButton({ icon: Icon, label, onClick, isPressed, badge = 0, d
       onClick={onClick}
       className={cn(
         'relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50',
+        // Sized for a finger where the sidebar is a drawer.
+        'max-md:h-10 max-md:w-9',
         isPressed && 'bg-accent text-foreground',
         className,
       )}
     >
-      <Icon className={cn('h-3.5 w-3.5 shrink-0', iconClassName)} />
+      <Icon className={cn('h-3.5 w-3.5 shrink-0 max-md:h-4 max-md:w-4', iconClassName)} />
       {children}
       {badge > 0 && (
         <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[8px] font-semibold leading-none text-white">

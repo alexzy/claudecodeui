@@ -164,17 +164,12 @@ export function useSidebarController({
   const [searchMode, setSearchMode] = useState<SidebarSearchMode>('projects');
   const [archivedProjects, setArchivedProjects] = useState<ArchivedProjectListItem[]>([]);
   const [archivedSessions, setArchivedSessions] = useState<ArchivedSessionListItem[]>([]);
-  const [isArchivedSessionsLoading, setIsArchivedSessionsLoading] = useState(false);
   const [recentConversations, setRecentConversations] = useState<RecentConversationListItem[]>([]);
   const [recentConversationsTotal, setRecentConversationsTotal] = useState(0);
   const [recentConversationsHasMore, setRecentConversationsHasMore] = useState(false);
   const [isRecentConversationsLoading, setIsRecentConversationsLoading] = useState(false);
   const [isLoadingMoreRecentConversations, setIsLoadingMoreRecentConversations] = useState(false);
   const [recentConversationsError, setRecentConversationsError] = useState(false);
-  // Whether the recent conversations have been asked for and answered at least
-  // once, with a list or with an error. Until then the empty list above says
-  // nothing about which projects were used last.
-  const [hasRecentConversationsSettled, setHasRecentConversationsSettled] = useState(false);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [optimisticStarByProjectId, setOptimisticStarByProjectId] = useState<Map<string, boolean>>(new Map());
   const [loadingMoreProjects, setLoadingMoreProjects] = useState<Set<string>>(new Set());
@@ -256,8 +251,6 @@ export function useSidebarController({
   }, [onRefresh]);
 
   const fetchArchivedSessions = useCallback(async () => {
-    setIsArchivedSessionsLoading(true);
-
     try {
       const [archivedProjectsResponse, archivedSessionsResponse] = await Promise.all([
         api.archivedProjects(),
@@ -284,8 +277,6 @@ export function useSidebarController({
       setArchivedSessions(nextStandaloneSessions);
     } catch (error) {
       console.error('[Sidebar] Failed to load archived sessions:', error);
-    } finally {
-      setIsArchivedSessionsLoading(false);
     }
   }, []);
 
@@ -336,7 +327,6 @@ export function useSidebarController({
       if (requestSequence === recentConversationsSeqRef.current) {
         setIsRecentConversationsLoading(false);
         setIsLoadingMoreRecentConversations(false);
-        setHasRecentConversationsSettled(true);
       }
     }
   }, []);
@@ -698,56 +688,6 @@ export function useSidebarController({
     () => filterProjects(searchMode === 'running' ? runningProjects : sortedProjects, debouncedSearchQuery),
     [debouncedSearchQuery, runningProjects, searchMode, sortedProjects],
   );
-
-  const filteredArchivedSessions = useMemo(() => {
-    const normalizedSearch = debouncedSearchQuery.trim().toLowerCase();
-    if (!normalizedSearch) {
-      return archivedSessions;
-    }
-
-    return archivedSessions.filter((session) => {
-      const searchableFields = [
-        session.sessionTitle,
-        session.projectDisplayName,
-        session.projectPath ?? '',
-        session.provider,
-      ];
-
-      return searchableFields.some((value) => value.toLowerCase().includes(normalizedSearch));
-    });
-  }, [archivedSessions, debouncedSearchQuery]);
-
-  const filteredArchivedProjects = useMemo(() => {
-    const normalizedSearch = debouncedSearchQuery.trim().toLowerCase();
-    if (!normalizedSearch) {
-      return archivedProjects;
-    }
-
-    return archivedProjects.filter((project) => {
-      const projectMatches = [
-        project.displayName,
-        project.fullPath || '',
-      ].some((value) => value.toLowerCase().includes(normalizedSearch));
-
-      if (projectMatches) {
-        return true;
-      }
-
-      return getAllSessions(project).some((session) => {
-        const sessionSummary =
-          typeof session.summary === 'string' && session.summary.trim().length > 0
-            ? session.summary
-            : typeof session.name === 'string'
-              ? session.name
-              : '';
-
-        return [
-          sessionSummary,
-          session.__provider,
-        ].some((value) => value.toLowerCase().includes(normalizedSearch));
-      });
-    });
-  }, [archivedProjects, debouncedSearchQuery]);
 
   // Keyed by projectId so the rename survives display-name mutations that arrive
   // while the input is open.
@@ -1213,19 +1153,14 @@ export function useSidebarController({
     filteredProjects,
     sortedProjects,
     runningSessionsCount,
-    archivedProjects: filteredArchivedProjects,
-    archivedSessions: filteredArchivedSessions,
     allArchivedProjects: archivedProjects,
     allArchivedSessions: archivedSessions,
-    archivedSessionsCount: archivedProjects.length + archivedSessions.length,
-    isArchivedSessionsLoading,
     recentConversations: recentConversationsWithCurrentTitles,
     recentConversationsTotal,
     recentConversationsHasMore,
     isRecentConversationsLoading,
     isLoadingMoreRecentConversations,
     recentConversationsError,
-    hasRecentConversationsSettled,
     reloadRecentConversations,
     loadMoreRecentConversations,
     toggleProject,

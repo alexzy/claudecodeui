@@ -1,30 +1,16 @@
-import { FolderPlus, RefreshCw, Search, X, PanelLeftClose } from 'lucide-react';
+import { PanelLeftClose, RefreshCw, X } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
-import { useAccountAccess } from '@/modules/auth';
-import { Button, Input } from '@/shared/ui';
+import { Button, IconButton } from '@/shared/ui';
 import { CLOUDCLI_WORDMARK_FONT_FAMILY } from '@/shared/constants';
 import { IS_PLATFORM } from '@/shared/utils';
-import type { SidebarSearchMode } from '@/shared/types';
 import GitHubStarBadge from '@/modules/sidebar/GitHubStarBadge';
-import SidebarModeTabs from '@/modules/sidebar/SidebarModeTabs';
 
 type SidebarHeaderProps = {
   isPWA: boolean;
   isMobile: boolean;
-  isLoading: boolean;
-  projectsCount: number;
-  runningSessionsCount: number;
-  archivedSessionsCount: number;
-  isArchivedSessionsLoading: boolean;
-  searchFilter: string;
-  onSearchFilterChange: (value: string) => void;
-  onClearSearchFilter: () => void;
-  searchMode: SidebarSearchMode;
-  onSearchModeChange: (mode: SidebarSearchMode) => void;
   onRefresh: () => void;
   isRefreshing: boolean;
-  onCreateProject: () => void;
   onCollapseSidebar: () => void;
   t: TFunction;
 };
@@ -48,36 +34,15 @@ function LogoBlock({ t }: { t: TFunction }) {
   );
 }
 
-/** Rendered by SidebarContent at the top of the panel: wordmark, refresh and collapse; on mobile also the list tabs, search and new-project actions. */
+/** Rendered by SidebarContent at the top of the panel: wordmark, refresh, and a button that hides the sidebar. */
 export default function SidebarHeader({
   isPWA,
   isMobile,
-  isLoading,
-  projectsCount,
-  runningSessionsCount,
-  archivedSessionsCount,
-  isArchivedSessionsLoading,
-  searchFilter,
-  onSearchFilterChange,
-  onClearSearchFilter,
-  searchMode,
-  onSearchModeChange,
   onRefresh,
   isRefreshing,
-  onCreateProject,
   onCollapseSidebar,
   t,
 }: SidebarHeaderProps) {
-  const { isAdmin } = useAccountAccess();
-  const showSearchTools = (projectsCount > 0 || runningSessionsCount > 0 || archivedSessionsCount > 0 || isArchivedSessionsLoading) && !isLoading;
-  const searchPlaceholder = searchMode === 'conversations'
-    ? t('search.conversationsPlaceholder')
-    : searchMode === 'archived'
-      ? t('search.archivedPlaceholder', 'Search archived sessions...')
-      : searchMode === 'running'
-        ? t('search.runningPlaceholder', 'Search running sessions...')
-        : t('projects.searchPlaceholder');
-
   return (
     <div className="flex-shrink-0">
       {/* Desktop header */}
@@ -134,7 +99,7 @@ export default function SidebarHeader({
 
       {/* Mobile header */}
       <div
-        className="p-3 pb-2 md:hidden"
+        className="px-3 py-2 md:hidden"
         style={isPWA && isMobile ? { paddingTop: '16px' } : {}}
       >
         <div className="flex items-center justify-between">
@@ -150,55 +115,17 @@ export default function SidebarHeader({
             <LogoBlock t={t} />
           )}
 
-          <div className="flex flex-shrink-0 gap-1.5">
-            <button
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/50 transition-all active:scale-95"
+          <div className="flex flex-shrink-0 gap-1">
+            <IconButton
+              icon={RefreshCw}
+              iconClassName={isRefreshing ? 'animate-spin' : undefined}
+              label={t('tooltips.refresh')}
               onClick={onRefresh}
               disabled={isRefreshing}
-            >
-              <RefreshCw className={`h-4 w-4 text-muted-foreground ${isRefreshing ? 'animate-spin' : ''}`} />
-            </button>
-            {isAdmin && (
-              <button
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/90 text-primary-foreground transition-all active:scale-95"
-                onClick={onCreateProject}
-              >
-                <FolderPlus className="h-4 w-4" />
-              </button>
-            )}
+            />
+            <IconButton icon={X} label={t('tooltips.hideSidebar')} onClick={onCollapseSidebar} />
           </div>
         </div>
-
-        {/* Mobile search */}
-        {showSearchTools && (
-          <div className="mt-2.5 space-y-2">
-            <SidebarModeTabs
-              searchMode={searchMode}
-              onSearchModeChange={onSearchModeChange}
-              runningSessionsCount={runningSessionsCount}
-              t={t}
-            />
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/50" />
-              <Input
-                type="text"
-                placeholder={searchPlaceholder}
-                value={searchFilter}
-                onChange={(event) => onSearchFilterChange(event.target.value)}
-                className="nav-search-input h-10 rounded-xl border-0 pl-10 pr-9 text-sm transition-all duration-200 placeholder:text-muted-foreground/40 focus-visible:ring-0 focus-visible:ring-offset-0"
-              />
-              {searchFilter && (
-                <button
-                  onClick={onClearSearchFilter}
-                  aria-label={t('tooltips.clearSearch')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 hover:bg-accent"
-                >
-                  <X className="h-3.5 w-3.5 text-muted-foreground" />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Mobile divider */}

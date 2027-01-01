@@ -1,4 +1,4 @@
-import { MessageSquare, Terminal, Folder, GitBranch, ClipboardCheck, MonitorPlay, type LucideIcon } from 'lucide-react';
+import { MessageSquare, Terminal, ClipboardCheck, MonitorPlay, type LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,6 @@ type WorkspaceTabsProps = {
   setActiveTab: Dispatch<SetStateAction<AppTab>>;
   shouldShowTasksTab: boolean;
   shouldShowBrowserTab: boolean;
-  isMobile: boolean;
 };
 
 type BuiltInTab = {
@@ -34,16 +33,8 @@ type PluginTab = {
 
 type TabDefinition = BuiltInTab | PluginTab;
 
+// Two views of the same agent session. Files and source control are in the sidebar.
 const BASE_TABS: BuiltInTab[] = [
-  { kind: 'builtin', id: 'chat',  labelKey: 'tabs.chat',  icon: MessageSquare },
-  { kind: 'builtin', id: 'shell', labelKey: 'tabs.shell', icon: Terminal },
-  { kind: 'builtin', id: 'files', labelKey: 'tabs.files', icon: Folder },
-  { kind: 'builtin', id: 'git',   labelKey: 'tabs.git',   icon: GitBranch },
-];
-
-// Two views of the same agent session. Files and source control are in the
-// desktop sidebar, so only these are left of the base tabs.
-const DESKTOP_BASE_TABS: BuiltInTab[] = [
   { kind: 'builtin', id: 'chat', labelKey: 'tabs.rendered', icon: MessageSquare },
   { kind: 'builtin', id: 'shell', labelKey: 'tabs.raw', icon: Terminal },
 ];
@@ -68,12 +59,11 @@ export default function WorkspaceTabs({
   setActiveTab,
   shouldShowTasksTab,
   shouldShowBrowserTab,
-  isMobile,
 }: WorkspaceTabsProps) {
   const { t, i18n } = useTranslation(['common', 'settings']);
   const { plugins } = usePlugins();
   const { allowShell } = useAccountAccess();
-  const baseTabs = (isMobile ? BASE_TABS : DESKTOP_BASE_TABS).filter(({ id }) => allowShell || id !== 'shell');
+  const baseTabs = BASE_TABS.filter(({ id }) => allowShell || id !== 'shell');
 
   const builtInTabs: BuiltInTab[] = [
     ...baseTabs,
@@ -150,7 +140,7 @@ export default function WorkspaceTabs({
                     className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
                   />
                 )}
-                <span className={`${isActive ? 'inline max-w-28' : 'hidden'} truncate sm:max-w-36 lg:inline`}>
+                <span className={`${isActive ? 'inline max-w-28 max-sm:hidden' : 'hidden'} truncate sm:max-w-36 lg:inline`}>
                   {displayLabel}
                 </span>
               </Pill>

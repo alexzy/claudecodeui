@@ -7,12 +7,13 @@ import { beforeEach, test, vi } from 'vitest';
 
 import type { ArchivedProjectListItem, ArchivedSessionListItem, Project, SidebarProjectListProps } from '@/shared/types';
 import { WorkspaceLayoutProvider } from '@/shared/context/WorkspaceLayoutContext';
-import SidebarDesktopTree from '@/modules/sidebar/SidebarDesktopTree';
+import SidebarTree from '@/modules/sidebar/SidebarTree';
 
 vi.mock('@/shared/hooks/useProviderCapabilities', () => ({ useSessionForkingProviders: () => new Set() }));
 vi.mock('@/modules/file-tree', () => ({ FileTree: () => <p>file tree</p> }));
 vi.mock('@/modules/git-panel', () => ({ GitRepositories: () => <p>git panel</p> }));
-vi.mock('@/modules/sidebar/hooks/useCompactSidebar', () => ({ useCompactSidebar: () => false }));
+const layout = vi.hoisted(() => ({ compact: false }));
+vi.mock('@/modules/sidebar/hooks/useCompactSidebar', () => ({ useCompactSidebar: () => layout.compact }));
 
 const t = ((key: string, fallback?: string | { defaultValue?: string }) =>
   typeof fallback === 'string' ? fallback : fallback?.defaultValue ?? key) as TFunction;
@@ -44,11 +45,11 @@ const listProps: SidebarProjectListProps = {
 
 const ARCHIVED = { ...makeProject('old', ['Old chat']), isArchived: true } as ArchivedProjectListItem;
 
-type TreeProps = ComponentProps<typeof SidebarDesktopTree>;
+type TreeProps = ComponentProps<typeof SidebarTree>;
 
 const renderTree = (overrides: Partial<TreeProps> = {}, listOverrides: Partial<SidebarProjectListProps> = {}) => render(
   <WorkspaceLayoutProvider>
-    <SidebarDesktopTree
+    <SidebarTree
       projects={[ONE, TWO]}
       archivedProjects={[ARCHIVED]}
       runningSessionsCount={0}
@@ -72,7 +73,10 @@ const renderTree = (overrides: Partial<TreeProps> = {}, listOverrides: Partial<S
 );
 const button = (name: string) => screen.getByRole('button', { name });
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  layout.compact = false;
+});
 
 test('Projects is open and Conversations folded; each heading folds its own content', () => {
   const toggled = vi.fn();
@@ -133,6 +137,15 @@ test('the name of another project opens it in its latest chat, the name of the c
   fireEvent.click(button('Expand project'));
   assert.equal(select.mock.calls.length, 1);
   assert.deepEqual(toggle.mock.calls.at(-1), ['two']);
+});
+
+test('on a phone the name only unfolds a project, since selecting one would close the drawer', () => {
+  layout.compact = true;
+  const select = vi.fn(), toggle = vi.fn();
+  renderTree({}, { onProjectSelect: select, onToggleProject: toggle });
+  fireEvent.click(screen.getByText('Name two'));
+  assert.deepEqual(toggle.mock.calls, [['two']]);
+  assert.equal(select.mock.calls.length, 0);
 });
 
 test('the project search narrows the projects and leaves the chats alone', () => {

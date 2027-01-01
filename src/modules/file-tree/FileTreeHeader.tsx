@@ -139,13 +139,13 @@ export default function FileTreeHeader({
           placeholder={t('fileTree.searchPlaceholder')}
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
-          className="nav-search-input h-8 rounded-lg border-0 pl-8 pr-8 text-sm shadow-none placeholder:text-muted-foreground/40 focus-visible:ring-0"
+          className="nav-search-input h-8 max-md:h-10 rounded-lg border-0 pl-8 pr-8 text-sm shadow-none placeholder:text-muted-foreground/40 focus-visible:ring-0"
         />
         {searchQuery && (
           <IconButton
             icon={X}
             iconClassName="h-3 w-3"
-            className="absolute right-1.5 top-1/2 h-5 w-5 -translate-y-1/2"
+            className="absolute right-1.5 top-1/2 h-5 w-5 -translate-y-1/2 max-md:right-0"
             label={t('fileTree.clearSearch')}
             onClick={() => onSearchQueryChange('')}
           />

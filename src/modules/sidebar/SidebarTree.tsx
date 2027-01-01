@@ -15,7 +15,7 @@ import { filterProjects } from '@/modules/sidebar/utils/sidebarProjectFormatting
 const MOD_KEY =
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
-type SidebarDesktopTreeProps = Pick<
+type SidebarTreeProps = Pick<
   ComponentProps<typeof SidebarProjectNode>,
   'onRestoreProject' | 'archivedSessions' | 'onArchivedSessionClick' | 'onRestoreArchivedSession'
   | 'onDeleteArchivedSession' | 'onConversationSelect' | 'listProps'
@@ -36,11 +36,11 @@ type SidebarDesktopTreeProps = Pick<
 };
 
 /**
- * Rendered by SidebarContent on desktop: every project with what belongs to it,
+ * Rendered by SidebarContent: every project with what belongs to it,
  * then the conversations of all projects. The headings stick while their content
  * scrolls, so it stays visible what one is in.
  */
-export default function SidebarDesktopTree({
+export default function SidebarTree({
   projects,
   archivedProjects,
   runningSessionsCount,
@@ -54,7 +54,7 @@ export default function SidebarDesktopTree({
   archivedSessions,
   listProps,
   ...nodeProps
-}: SidebarDesktopTreeProps) {
+}: SidebarTreeProps) {
   const { t, onProjectSelect, onSessionSelect, getProjectSessions, isProjectExpanded, onToggleProject } = listProps;
   const { sidebarRequest } = useWorkspaceLayout();
   const { isAdmin } = useAccountAccess();
@@ -120,7 +120,7 @@ export default function SidebarDesktopTree({
               <kbd
                 aria-hidden
                 title={t('tooltips.openCommandPalette')}
-                className="absolute right-2 top-1/2 inline-flex -translate-y-1/2 gap-0.5 rounded border border-border/60 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground"
+                className="absolute right-2 top-1/2 hidden -translate-y-1/2 md:inline-flex gap-0.5 rounded border border-border/60 bg-muted/40 px-1 py-0.5 font-mono text-[10px] text-muted-foreground"
               >
                 {MOD_KEY}<span>K</span>
               </kbd>

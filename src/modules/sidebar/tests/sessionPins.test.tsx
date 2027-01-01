@@ -57,12 +57,11 @@ const listProps: SidebarProjectListProps = {
   onToggleSessionSelected: noop, onCancelSessionSelection: noop, onDeleteSelectedSessions: noop, t,
 };
 const contentProps = (mode: 'projects' | 'conversations'): ComponentProps<typeof SidebarContent> => ({
-  // Conversations as the mobile sidebar shows it: a mode of its own.
-  isPWA: false, isMobile: mode === 'conversations', isLoading: false, projects: PROJECTS, sortedProjects: PROJECTS, runningSessionsCount: 0,
-  archivedProjects: [], archivedSessions: [], allArchivedProjects: [], allArchivedSessions: [], archivedSessionsCount: 0, isArchivedSessionsLoading: false,
+  // Without projects above it, what is found belongs to Conversations.
+  isPWA: false, isMobile: false, sortedProjects: mode === 'conversations' ? [] : PROJECTS, runningSessionsCount: 0,
+  allArchivedProjects: [], allArchivedSessions: [],
   recentConversations: [A, B], recentConversationsTotal: 2, recentConversationsHasMore: false,
   isRecentConversationsLoading: false, isLoadingMoreRecentConversations: false, recentConversationsError: false,
-  hasRecentConversationsSettled: true,
   searchFilter: '', onSearchFilterChange: noop, onClearSearchFilter: noop, searchMode: mode,
   onSearchModeChange: noop, conversationResults: null, isSearching: false, searchProgress: null,
   onRestoreArchivedProject: noop, onLoadMoreRecentConversations: noop, onRetryRecentConversations: noop,
@@ -84,25 +83,6 @@ beforeEach(() => {
   mocks.compact = false;
   mocks.load.mockReset().mockResolvedValue(response([A]));
   mocks.save.mockReset().mockResolvedValue(response([]));
-});
-
-test('the new-session button of Conversations goes by the order of the Projects tab', () => {
-  mocks.load.mockResolvedValue(response([]));
-  const starred: Project = { ...PROJECTS[0], projectId: 'project-2', displayName: 'Starred', fullPath: '/workspace/two', sessions: [] };
-  const started: string[] = [];
-  // Loaded in one order, listed in another: a starred project comes first.
-  const props = {
-    ...contentProps('conversations'),
-    projects: [PROJECTS[0], starred],
-    sortedProjects: [starred, PROJECTS[0]],
-    recentConversations: [],
-    projectListProps: { ...listProps, selectedProject: null, onNewSession: (project: Project) => started.push(project.displayName) },
-  };
-  render(<SessionPinsProvider projects={EMPTY_PROJECTS}><SidebarContent {...props} /></SessionPinsProvider>);
-
-  fireEvent.click(within(screen.getByTestId('conversations-new-session')).getAllByRole('button')[0]);
-
-  assert.deepEqual(started, ['Starred']);
 });
 
 test('Projects places pins inside their own project; Conversations collects pins first without a heading or duplicates', async () => {
@@ -151,7 +131,6 @@ test('project pins remain scoped to their owner and include older pages without 
   mocks.load.mockResolvedValue(response([c, older, B]));
   const more = vi.fn();
   const props = contentProps('projects');
-  props.projects = projects;
   props.sortedProjects = projects;
   props.projectListProps = { ...listProps, projects, filteredProjects: projects,
     initialSessionsLoaded: new Set(['project-1', 'project-2']), onLoadMoreSessions: more };
@@ -435,9 +414,7 @@ test('Running does not reinsert ended off-page pins or include them in bulk sele
     sessionMeta: { total: 1, hasMore: false } }];
   const select = vi.fn();
   const props = contentProps('projects');
-  // A mode of the mobile sidebar; on desktop each project has a filter for it.
-  props.isMobile = true;
-  props.searchMode = 'running';
+  props.sortedProjects = runningProjects;
   props.projectListProps = { ...listProps, filteredProjects: runningProjects,
     activeSessions: new Set(['a']), backgroundSessionIds: new Set(['a']),
     sessionSelection: { projectId: 'project-1', sessionIds: new Set() }, onSetSessionSelection: select };
@@ -446,6 +423,7 @@ test('Running does not reinsert ended off-page pins or include them in bulk sele
   }
   render(<SessionPinsProvider projects={PROJECTS}><PinReadiness /><SidebarContent {...props} /></SessionPinsProvider>);
   await screen.findByText('pins ready');
+  fireEvent.click(screen.getByRole('button', { name: 'Running sessions' }));
   assert.equal(Boolean(screen.queryByText('Title b')), false);
   assert.deepEqual([...screen.getByTestId('project-session-tree').querySelectorAll('[data-session-id]')]
     .map((row) => row.getAttribute('data-session-id')), ['a']);

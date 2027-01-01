@@ -337,7 +337,7 @@ export default function SidebarProjectSessions({
                   />
                 )}
                 {/* Keep the same gutter before each card when branches are added or removed. */}
-                <div className="w-4 flex-shrink-0">
+                <div className={cn('flex-shrink-0', isCompact ? 'w-3' : 'w-4')}>
                   {hasChildren && (
                     <button
                       type="button"
@@ -357,7 +357,7 @@ export default function SidebarProjectSessions({
                     </button>
                   )}
                 </div>
-                <div className={cn('min-w-0 flex-1', isCompact && 'mr-3')}>
+                <div className="min-w-0 flex-1">
                   <SidebarSessionItem
                     project={project}
                     session={session}
@@ -403,7 +403,7 @@ export default function SidebarProjectSessions({
 
       {/* Boxed like a session row and lined up with them; a long list keeps it in reach at the bottom. */}
       {newSessionPlacement === 'last' && (
-        <div className="sticky bottom-8 !mt-0 bg-background py-0.5 pl-4">
+        <div className="sticky bottom-8 !mt-0 bg-background py-0.5 pl-4 max-md:bottom-11 max-md:pl-3">
           <Button
             variant="ghost"
             className="h-10 w-full justify-start gap-2 rounded-md border border-dashed border-border bg-card p-2 text-left text-sm font-normal text-muted-foreground hover:text-foreground"

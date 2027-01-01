@@ -36,6 +36,8 @@ type SidebarProps = {
   settingsInitialTab: string;
   onCloseSettings: () => void;
   isMobile: boolean;
+  /** Hides the drawer the sidebar is in on a phone. */
+  onCloseDrawer: () => void;
 };
 
 type TaskMasterSidebarContext = {
@@ -63,6 +65,7 @@ function Sidebar({
   settingsInitialTab,
   onCloseSettings,
   isMobile,
+  onCloseDrawer,
 }: SidebarProps) {
   const { t } = useTranslation(['sidebar', 'common']);
   const { isPWA } = useDeviceSettings({ trackMobile: false });
@@ -105,19 +108,14 @@ function Sidebar({
     showVersionModal,
     filteredProjects,
     sortedProjects,
-    archivedProjects,
-    archivedSessions,
     allArchivedProjects,
     allArchivedSessions,
-    archivedSessionsCount,
-    isArchivedSessionsLoading,
     recentConversations,
     recentConversationsTotal,
     recentConversationsHasMore,
     isRecentConversationsLoading,
     isLoadingMoreRecentConversations,
     recentConversationsError,
-    hasRecentConversationsSettled,
     reloadRecentConversations,
     loadMoreRecentConversations,
     toggleProject,
@@ -291,23 +289,16 @@ function Sidebar({
         <SidebarContent
             isPWA={isPWA}
             isMobile={isMobile}
-            isLoading={isLoading}
-            projects={projects}
             sortedProjects={sortedProjects}
             runningSessionsCount={runningSessionsCount}
-            archivedProjects={archivedProjects}
-            archivedSessions={archivedSessions}
             allArchivedProjects={allArchivedProjects}
             allArchivedSessions={allArchivedSessions}
-            archivedSessionsCount={archivedSessionsCount}
-            isArchivedSessionsLoading={isArchivedSessionsLoading}
             recentConversations={recentConversations}
             recentConversationsTotal={recentConversationsTotal}
             recentConversationsHasMore={recentConversationsHasMore}
             isRecentConversationsLoading={isRecentConversationsLoading}
             isLoadingMoreRecentConversations={isLoadingMoreRecentConversations}
             recentConversationsError={recentConversationsError}
-            hasRecentConversationsSettled={hasRecentConversationsSettled}
             searchFilter={searchFilter}
             onSearchFilterChange={setSearchFilter}
             onClearSearchFilter={() => setSearchFilter('')}
@@ -356,7 +347,7 @@ function Sidebar({
             }}
             isRefreshing={isRefreshing}
             onCreateProject={() => setShowNewProject(true)}
-            onCollapseSidebar={handleCollapseSidebar}
+            onCollapseSidebar={isMobile ? onCloseDrawer : handleCollapseSidebar}
             updateAvailable={updateAvailable}
             restartRequired={restartRequired}
             releaseInfo={releaseInfo}

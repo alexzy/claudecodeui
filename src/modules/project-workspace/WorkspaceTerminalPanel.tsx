@@ -12,12 +12,14 @@ const MIN_HEIGHT_ABOVE = 200;
 
 type WorkspaceTerminalPanelProps = {
   project: Project;
+  /** Takes the whole main region: under a touch keyboard a docked strip would be a few lines high. */
+  isMobile: boolean;
   isOpen: boolean;
   onClose: () => void;
 };
 
-/** Rendered by WorkspaceMain under the main region: an ordinary login shell in the project folder, unrelated to the agent session. */
-export default function WorkspaceTerminalPanel({ project, isOpen, onClose }: WorkspaceTerminalPanelProps) {
+/** Rendered by WorkspaceMain under the main region, or over it on a phone: an ordinary login shell in the project folder, unrelated to the agent session. */
+export default function WorkspaceTerminalPanel({ project, isMobile, isOpen, onClose }: WorkspaceTerminalPanelProps) {
   const { t } = useTranslation('common');
   // Dragged height; only the ceiling depends on the window, so it is clamped while dragging.
   const [height, setHeight] = useState(DEFAULT_HEIGHT);
@@ -38,16 +40,20 @@ export default function WorkspaceTerminalPanel({ project, isOpen, onClose }: Wor
 
   return (
     <div
-      className={isOpen ? 'relative flex shrink-0 flex-col border-t border-border' : 'hidden'}
-      style={{ height }}
+      className={!isOpen
+        ? 'hidden'
+        : isMobile
+          ? 'pwa-header-safe absolute inset-0 z-20 flex flex-col bg-background'
+          : 'relative flex shrink-0 flex-col border-t border-border'}
+      style={isMobile ? undefined : { height }}
     >
-      <div
+      {!isMobile && <div
         role="separator"
         aria-orientation="horizontal"
         className="absolute inset-x-0 -top-0.5 z-10 h-1 cursor-row-resize touch-none hover:bg-primary/40"
         onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
         onPointerMove={handleResize}
-      />
+      />}
       <div className="min-h-0 flex-1">
         <StandaloneShell
           key={project.projectId}

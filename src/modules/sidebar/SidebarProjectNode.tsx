@@ -6,6 +6,7 @@ import { IconButton } from '@/shared/ui';
 import type { ArchivedSessionListItem, ConversationSelectHandler, Project, SidebarProjectListProps } from '@/shared/types';
 import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
 import { cn, copyTextToClipboard } from '@/shared/utils';
+import { useCompactSidebar } from '@/modules/sidebar/hooks/useCompactSidebar';
 import SidebarProjectChats from '@/modules/sidebar/SidebarProjectChats';
 import SidebarSectionRow from '@/modules/sidebar/SidebarSectionRow';
 import SidebarWorkspacePane from '@/modules/sidebar/SidebarWorkspacePane';
@@ -25,7 +26,7 @@ type SidebarProjectNodeProps = {
   listProps: SidebarProjectListProps;
 };
 
-/** Rendered by SidebarDesktopTree for each project: its row, and unfolded its path, chats, files and source control along one rail. */
+/** Rendered by SidebarTree for each project: its row, and unfolded its path, chats, files and source control along one rail. */
 export default function SidebarProjectNode({
   project,
   isArchived,
@@ -45,6 +46,7 @@ export default function SidebarProjectNode({
   const { isViewOpen, toggleView, isTerminalOpen, toggleTerminal } = useWorkspaceLayout();
   // Shows a tick in place of the copy icon for a moment, the only sign that copying worked.
   const [hasCopied, setHasCopied] = useState(false);
+  const isCompact = useCompactSidebar();
   const isSelected = selectedProject?.projectId === projectId;
   const isStarred = listProps.isProjectStarred(projectId);
   const rename = activeRename?.target === 'project' && activeRename.id === projectId ? activeRename : null;
@@ -65,8 +67,10 @@ export default function SidebarProjectNode({
   const toggle = () => listProps.onToggleProject(projectId);
 
   // The name opens the project; once open it folds it, like the arrow always does.
+  // Selecting a project would close the phone's drawer, so there the name only unfolds it:
+  // what is then picked inside selects the project.
   const handleNameClick = () => {
-    if (isSelected) {
+    if (isSelected || isCompact) {
       toggle();
       return;
     }
@@ -88,10 +92,10 @@ export default function SidebarProjectNode({
 
   return (
     <div className={cn(listProps.deletingProjects.has(projectId) && 'pointer-events-none opacity-50')}>
-      <div className="sticky top-8 z-10 bg-background">
+      <div className="sticky top-8 z-10 max-md:top-11 bg-background">
         <div
           className={cn(
-            'group flex h-8 items-center rounded-lg pl-1 transition-colors',
+            'group flex h-8 max-md:h-11 items-center rounded-lg pl-1 transition-colors',
             isSelected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/60',
           )}
         >
@@ -104,7 +108,7 @@ export default function SidebarProjectNode({
               aria-pressed={isStarred}
               title={isStarred ? t('tooltips.removeFromFavorites') : t('tooltips.addToFavorites')}
               onClick={() => listProps.onToggleStarProject(projectId)}
-              className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded', !isStarred && 'opacity-40 hover:opacity-100')}
+              className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded max-md:h-10 max-md:w-8', !isStarred && 'opacity-40 hover:opacity-100')}
             >
               <Star className={cn('h-3 w-3', isStarred ? 'fill-current text-yellow-600 dark:text-yellow-400' : 'text-muted-foreground')} />
             </button>
@@ -153,7 +157,8 @@ export default function SidebarProjectNode({
                 />
               ) : (
                 // Take no room until the row is pointed at, so names are cut as late as possible.
-                <span className="hidden shrink-0 focus-within:flex group-hover:flex [@media(hover:none)]:flex">
+                // On a phone there is no pointing, so they wait for the project to be unfolded.
+                <span className={cn('hidden shrink-0 md:focus-within:flex md:group-hover:flex md:[@media(hover:none)]:flex', isExpanded && 'max-md:flex')}>
                   <IconButton icon={Edit3} label={t('tooltips.renameProject')} onClick={() => listProps.onStartEditingProject(project)} className="w-6" />
                   <IconButton icon={Trash2} label={t('tooltips.deleteProject')} onClick={() => listProps.onDeleteProject(project)} className="w-6 text-red-600 hover:text-red-600 dark:text-red-400" />
                 </span>
@@ -167,7 +172,7 @@ export default function SidebarProjectNode({
               ? t('projectTree.collapse', { defaultValue: 'Collapse project' })
               : t('projectTree.expand', { defaultValue: 'Expand project' })}
             onClick={toggle}
-            className="flex h-full w-8 shrink-0 items-center justify-center pr-1 text-muted-foreground hover:text-foreground"
+            className="flex h-full w-8 shrink-0 max-md:w-10 items-center justify-center pr-1 text-muted-foreground hover:text-foreground"
           >
             <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', isExpanded && 'rotate-90')} />
           </button>
@@ -176,8 +181,8 @@ export default function SidebarProjectNode({
 
       {/* The rail hangs from the star: what is along it belongs to this project. */}
       {isExpanded && (
-        <div className="mb-1 ml-4 border-l border-border pl-1.5">
-          <div className="flex h-8 items-center pl-2.5">
+        <div className="mb-1 ml-4 border-l border-border pl-1.5 max-md:ml-2.5 max-md:pl-1">
+          <div className="flex h-8 items-center pl-2.5 max-md:h-10">
             <button
               type="button"
               title={`${project.fullPath}\n${t('projectTree.copyPath', { defaultValue: 'Click to copy' })}`}
@@ -200,7 +205,7 @@ export default function SidebarProjectNode({
             onToggle={() => toggleView(projectId, 'chat')}
           />
           {isViewOpen(projectId, 'chat') && (
-            <div className="mb-1 ml-4 border-l border-border pl-1.5">
+            <div className="mb-1 ml-4 border-l border-border pl-1.5 max-md:ml-2.5 max-md:pl-1">
               <SidebarProjectChats
                 project={project}
                 isProjectArchived={isArchived}
@@ -222,7 +227,7 @@ export default function SidebarProjectNode({
                 isExpanded={isViewOpen(projectId, view)}
                 onToggle={() => toggleView(projectId, view)}
               />
-              <div className={cn('ml-4 border-l border-border pl-1.5', isViewOpen(projectId, view) && 'mb-1')}>
+              <div className={cn('ml-4 border-l border-border pl-1.5 max-md:ml-2.5 max-md:pl-1', isViewOpen(projectId, view) && 'mb-1')}>
                 <SidebarWorkspacePane
                   view={view}
                   isOpen={isViewOpen(projectId, view)}

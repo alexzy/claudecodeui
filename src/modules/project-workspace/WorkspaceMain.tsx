@@ -2,14 +2,12 @@ import React, { useCallback, useEffect, type Dispatch, type SetStateAction, useS
 
 import { useAccountAccess } from '@/modules/auth';
 import { ChatInterface } from '@/modules/chat';
-import { FileTree } from '@/modules/file-tree';
 import { StandaloneShell } from '@/modules/standalone-shell';
-import { GitRepositories } from '@/modules/git-panel';
 import { PluginTabContent } from '@/modules/plugins';
 import { BrowserUsePanel, useBrowserUseEnabled } from '@/modules/browser-use';
 import { usePaletteOpsRegister } from '@/modules/command-palette';
 import { TaskMasterPanel, useTaskMasterProjectSync, useTasksSettings } from '@/modules/task-master';
-import type { AppTab, Project, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
+import type { AppTab, FileDiffInfo, Project, ProjectSession, SessionEstablishedContext, SessionNavigationOptions, SettingsMainTab } from '@/shared/types';
 import { useSetUiPreference, useUiPreferences } from '@/shared/context/UiPreferencesContext';
 import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
 import { useFileOpenResolver } from '@/modules/project-workspace/hooks/useFileOpenResolver';
@@ -38,15 +36,11 @@ type WorkspaceMainProps = {
   onShowSettings: (tab?: SettingsMainTab) => void;
   externalMessageUpdate: number;
   newSessionTrigger: number;
-  /** Switches the app to another project — used by the git panel's Worktrees view. */
-  onProjectSelect: (project: Project) => void;
-  /** Silently re-syncs the sidebar project list after worktree projects change. */
-  onProjectsRefresh: () => void;
   /** Persists a new title for a session; resolves false when the backend refuses it. Used by the header's inline rename. */
   onRenameSession: (sessionId: string, summary: string) => Promise<boolean>;
 };
 
-/** Rendered by ProjectMainRegion to show the selected project's active tab: chat, files, shell, git, tasks, browser or a plugin. */
+/** Rendered by ProjectMainRegion to show the selected project's active tab: chat, its raw CLI, tasks, browser or a plugin. */
 function WorkspaceMain({
   selectedProject,
   selectedSession,
@@ -64,8 +58,6 @@ function WorkspaceMain({
   onShowSettings,
   externalMessageUpdate,
   newSessionTrigger,
-  onProjectSelect,
-  onProjectsRefresh,
   onRenameSession,
 }: WorkspaceMainProps) {
   const preferences = useUiPreferences();
@@ -77,7 +69,7 @@ function WorkspaceMain({
 
   useTaskMasterProjectSync(selectedProject);
   const setPreference = useSetUiPreference();
-  const { showInSidebar, sidebarRequest, isTerminalOpen, toggleTerminal } = useWorkspaceLayout();
+  const { showInSidebar, isTerminalOpen, toggleTerminal } = useWorkspaceLayout();
 
   // The session whose raw CLI has been opened. It then stays connected behind
   // the rendered chat, so switching back is instant; another session gets its
@@ -127,13 +119,14 @@ function WorkspaceMain({
     }
   }, [allowShell, activeTab, setActiveTab]);
 
-  // On desktop files and source control live in the sidebar. A tab stored by an
-  // earlier version, or set by a caller that predates this, is sent there.
+  // Files and source control live in the sidebar. A tab stored by an earlier
+  // version, or set by a caller that predates this, is sent there.
   useEffect(() => {
-    if (isMobile || (activeTab !== 'files' && activeTab !== 'git')) return;
+    if (activeTab !== 'files' && activeTab !== 'git') return;
+    if (isMobile) onMenuClick();
     if (selectedProject) showInSidebar({ projectId: selectedProject.projectId, view: activeTab });
     setActiveTab('chat');
-  }, [activeTab, isMobile, selectedProject, setActiveTab, showInSidebar]);
+  }, [activeTab, isMobile, onMenuClick, selectedProject, setActiveTab, showInSidebar]);
 
   // Stable so React.memo(ChatInterface) can bail out: an inline arrow here made
   // every WorkspaceMain render re-render the whole chat tree, including during
@@ -143,28 +136,32 @@ function WorkspaceMain({
   }, [setActiveTab]);
 
   const openFile = useCallback((filePath: string) => {
-    if (handleFileOpen(filePath) && isMobile) {
-      setActiveTab('files');
-    }
-  }, [handleFileOpen, isMobile, setActiveTab]);
+    handleFileOpen(filePath);
+  }, [handleFileOpen]);
 
   // Opens the editor side panel in place, keeping the current tab (e.g. chat).
   const openFileInEditor = useCallback((filePath: string, line?: number | null) => {
     resolvedFileOpen(filePath, undefined, line);
   }, [resolvedFileOpen]);
 
+  // Opens a file picked in the sidebar. On a phone the editor covers the drawer,
+  // which stays open behind it so that closing the file leads back to the list.
+  const openWorkspaceFile = useCallback((filePath: string, diffInfo?: FileDiffInfo) => {
+    if (handleFileOpen(filePath, diffInfo) && isMobile) onMenuClick();
+  }, [handleFileOpen, isMobile, onMenuClick]);
+
   // Directories cannot be read as text: reveal them in the file tree instead.
   const openDirectory = useCallback((directoryPath: string) => {
-    if (isMobile) setActiveTab('files');
+    if (isMobile) onMenuClick();
     else setPreference('sidebarVisible', true);
     if (selectedProject) {
       showInSidebar({ projectId: selectedProject.projectId, view: 'files', directory: { path: directoryPath } });
     }
-  }, [isMobile, selectedProject, setActiveTab, setPreference, showInSidebar]);
+  }, [isMobile, onMenuClick, selectedProject, setPreference, showInSidebar]);
 
   // Stable arguments keep usePaletteOpsRegister's effect from tearing down and
   // rewriting the whole palette registry on every render.
-  usePaletteOpsRegister({ openFile, openFileInEditor, openWorkspaceFile: handleFileOpen, openDirectory });
+  usePaletteOpsRegister({ openFile, openFileInEditor, openWorkspaceFile, openDirectory });
 
   if (isLoading) {
     return <WorkspaceStateView mode="loading" isMobile={isMobile} onMenuClick={onMenuClick} />;
@@ -178,7 +175,7 @@ function WorkspaceMain({
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* The header is part of this column, so an open file or preview beside it gets the full height. */}
-        <div className={`flex min-h-0 min-w-[200px] flex-col overflow-hidden ${editorExpanded ? 'hidden' : ''} flex-1`}>
+        <div className={`relative flex min-h-0 min-w-[200px] flex-col overflow-hidden ${editorExpanded ? 'hidden' : ''} flex-1`}>
           <WorkspaceHeader
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -216,16 +213,6 @@ function WorkspaceMain({
             </WorkspaceErrorBoundary>
           </div>
 
-          {isMobile && activeTab === 'files' && (
-            <div className="h-full overflow-hidden">
-              <FileTree
-                selectedProject={selectedProject}
-                onFileOpen={handleFileOpen}
-                revealDirectory={sidebarRequest?.directory}
-              />
-            </div>
-          )}
-
           {allowShell && startedRawKey === rawTargetKey && (
             // `invisible` keeps the box measurable: a terminal inside a
             // `display: none` parent would refit itself to zero columns.
@@ -235,19 +222,6 @@ function WorkspaceMain({
                 session={selectedSession}
                 showHeader={false}
                 isActive={activeTab === 'shell'}
-              />
-            </div>
-          )}
-
-          {isMobile && activeTab === 'git' && (
-            <div className="h-full overflow-hidden">
-              <GitRepositories
-                key={selectedProject.projectId}
-                selectedProject={selectedProject}
-                isMobile={isMobile}
-                onFileOpen={handleFileOpen}
-                onProjectSelect={onProjectSelect}
-                onProjectsRefresh={onProjectsRefresh}
               />
             </div>
           )}
@@ -271,8 +245,8 @@ function WorkspaceMain({
           )}
           </div>
 
-          {!isMobile && allowShell && (
-            <WorkspaceTerminalPanel project={selectedProject} isOpen={isTerminalOpen} onClose={toggleTerminal} />
+          {allowShell && (
+            <WorkspaceTerminalPanel project={selectedProject} isMobile={isMobile} isOpen={isTerminalOpen} onClose={toggleTerminal} />
           )}
         </div>
 
@@ -288,7 +262,6 @@ function WorkspaceMain({
           onToggleEditorExpand={handleToggleEditorExpand}
           onUnsavedChangesChange={handleUnsavedChangesChange}
           projectPath={selectedProject.path}
-          fillSpace={activeTab === 'files'}
         />
       </div>
     </div>

@@ -159,47 +159,33 @@ export default function SidebarFooter({
         </div>
       )}
 
-      {/* Mobile Report Issue */}
-      <div className="px-3 pt-3 md:hidden">
+      {/* Mobile: one row, so the tree keeps the height */}
+      <div className="flex items-center gap-1 px-2 py-1.5 md:hidden">
+        <button
+          className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 text-left text-sm text-muted-foreground active:bg-accent"
+          onClick={onShowSettings}
+        >
+          <Settings className="h-4 w-4 shrink-0" />
+          {t('actions.settings')}
+        </button>
         <a
           href={GITHUB_ISSUES_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-10 w-full items-center gap-3 rounded-xl bg-muted/40 px-3.5 transition-all hover:bg-muted/60 active:scale-[0.98]"
+          aria-label={t('actions.reportIssue')}
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground active:bg-accent"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-background/80">
-            <Bug className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <span className="text-sm font-normal text-foreground">{t('actions.reportIssue')}</span>
+          <Bug className="h-4 w-4" />
         </a>
-      </div>
-
-      {/* Mobile Discord */}
-      <div className="px-3 pt-2 md:hidden">
         <a
           href={DISCORD_INVITE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-10 w-full items-center gap-3 rounded-xl bg-muted/40 px-3.5 transition-all hover:bg-muted/60 active:scale-[0.98]"
+          aria-label={t('actions.joinCommunity')}
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground active:bg-accent"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-background/80">
-            <DiscordIcon className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <span className="text-sm font-normal text-foreground">{t('actions.joinCommunity')}</span>
+          <DiscordIcon className="h-4 w-4" />
         </a>
-      </div>
-
-      {/* Mobile settings */}
-      <div className="px-3 pb-3 pt-2 md:hidden">
-        <button
-          className="flex h-10 w-full items-center gap-3 rounded-xl bg-muted/40 px-3.5 transition-all hover:bg-muted/60 active:scale-[0.98]"
-          onClick={onShowSettings}
-        >
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-background/80">
-            <Settings className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <span className="text-sm font-normal text-foreground">{t('actions.settings')}</span>
-        </button>
       </div>
     </div>
   );

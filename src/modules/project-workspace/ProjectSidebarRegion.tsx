@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useProjectSidebarState } from '@/modules/project-workspace/context/ProjectsStateContext';
 import { Sidebar } from '@/modules/sidebar';
 import { useUiPreferences } from '@/shared/context/UiPreferencesContext';
+import { useWorkspaceLayout } from '@/shared/context/WorkspaceLayoutContext';
 import {
   SIDEBAR_WIDTH_KEYBOARD_STEP,
   SIDEBAR_WIDTH_MAX,
@@ -29,10 +30,18 @@ function ProjectSidebarRegion({
   // width and the drag handle only apply while the full sidebar is on screen.
   const { sidebarVisible } = useUiPreferences();
   const isSidebarResizable = !isMobile && sidebarVisible;
+  const { isTerminalOpen } = useWorkspaceLayout();
   // Drag origin; null while no resize is in progress.
   const resizeOriginRef = useRef<{ pointerX: number; width: number } | null>(null);
   const resizeFrameRef = useRef<number | null>(null);
   const pendingWidthRef = useRef<number>(sidebarWidth);
+
+  const closeDrawer = useCallback(() => setSidebarOpen(false), [setSidebarOpen]);
+
+  // The terminal is opened from the drawer and takes the whole screen behind it.
+  useEffect(() => {
+    if (isMobile && isTerminalOpen) closeDrawer();
+  }, [closeDrawer, isMobile, isTerminalOpen]);
 
   const handleBackdropClick = useCallback((event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -121,7 +130,7 @@ function ProjectSidebarRegion({
         className="relative h-full flex-shrink-0 border-r border-border/50"
         style={isSidebarResizable ? { width: sidebarWidth } : undefined}
       >
-        <Sidebar {...sidebarSharedProps} />
+        <Sidebar {...sidebarSharedProps} onCloseDrawer={closeDrawer} />
         {isSidebarResizable && (
           <div
             role="separator"
@@ -146,9 +155,11 @@ function ProjectSidebarRegion({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex transition-all duration-150 ease-out ${
+      className={`fixed inset-0 z-[60] flex transition-all duration-150 ease-out ${
         sidebarOpen ? 'visible opacity-100' : 'invisible opacity-0'
       }`}
+      // Ends above the touch keyboard, which the commit message and the searches bring up.
+      style={{ bottom: 'var(--keyboard-height, 0px)' }}
     >
       <button
         className="fixed inset-0 bg-background/60 backdrop-blur-sm transition-opacity duration-150 ease-out"
@@ -157,13 +168,13 @@ function ProjectSidebarRegion({
         aria-label={t('versionUpdate.ariaLabels.closeSidebar')}
       />
       <div
-        className={`relative h-full w-[85vw] max-w-sm transform border-r border-border/40 bg-card transition-transform duration-150 ease-out sm:w-80 ${
+        className={`relative h-full w-[92vw] max-w-sm transform border-r border-border/40 bg-background transition-transform duration-150 ease-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         onClick={(event) => event.stopPropagation()}
         onTouchStart={(event) => event.stopPropagation()}
       >
-        <Sidebar {...sidebarSharedProps} />
+        <Sidebar {...sidebarSharedProps} onCloseDrawer={closeDrawer} />
       </div>
     </div>
   );

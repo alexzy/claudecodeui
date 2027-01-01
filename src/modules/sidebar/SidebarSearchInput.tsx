@@ -25,7 +25,7 @@ export default function SidebarSearchInput({ value, onChange, placeholder, clear
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="nav-search-input h-8 rounded-lg border-0 pl-8 pr-7 text-sm placeholder:text-muted-foreground/40 focus-visible:ring-0 focus-visible:ring-offset-0"
+          className="nav-search-input h-8 max-md:h-10 rounded-lg border-0 pl-8 pr-7 text-sm placeholder:text-muted-foreground/40 focus-visible:ring-0 focus-visible:ring-offset-0"
         />
         {!value && hint}
         {value && (
@@ -33,7 +33,7 @@ export default function SidebarSearchInput({ value, onChange, placeholder, clear
             type="button"
             onClick={() => onChange('')}
             aria-label={clearLabel}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-0.5 hover:bg-accent"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-0.5 hover:bg-accent max-md:right-0 max-md:p-3"
           >
             <X className="h-3 w-3 text-muted-foreground" />
           </button>

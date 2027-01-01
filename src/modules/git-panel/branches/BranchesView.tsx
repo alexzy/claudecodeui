@@ -39,7 +39,7 @@ function BranchRow({ name, isCurrent, isRemote, aheadCount, behindCount, isMobil
   return (
     <div
       className={`group flex items-center transition-colors hover:bg-accent/40 ${
-        isMobile ? 'gap-2 rounded-md px-2 py-1.5' : 'gap-3 border-b border-border/40 px-4 py-3'
+        isMobile ? 'gap-2 rounded-md px-2 py-1.5 max-md:py-2.5' : 'gap-3 border-b border-border/40 px-4 py-3'
       } ${isCurrent ? (isMobile ? 'bg-accent/60' : 'bg-primary/5') : ''}`}
     >
       {/* Branch icon */}
@@ -199,7 +199,7 @@ export default function BranchesView({
         </span>
         <button
           onClick={() => setShowNewBranchModal(true)}
-          className="flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="flex h-7 max-md:h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('git:branches.newBranch')}
