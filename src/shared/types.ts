@@ -297,7 +297,8 @@ export type SessionActivitySnapshot = {
  * frame carries a `kind` (provider message kinds plus gateway kinds such as
  * `chat_subscribed`, `session_upserted`, `loading_progress`,
  * `protocol_error`). The synthetic `websocket_reconnected` kind is injected
- * client-side when the socket re-opens after a drop.
+ * client-side when the socket re-opens after a drop. `client_message_received`
+ * is consumed by the provider and never dispatched.
  */
 export type ServerEvent = {
   kind?: string;

@@ -161,6 +161,37 @@ function readRequiredSessionId(data: AnyRecord): string | null {
   return sessionId.length > 0 ? sessionId : null;
 }
 
+/** How many client message ids are remembered; a repeat follows its original within a reconnect. */
+const MAX_REMEMBERED_CLIENT_MESSAGES = 2_000;
+
+/** Ids of messages already taken, oldest first, prefixed with the account that sent them. */
+const receivedClientMessages = new Set<string>();
+
+/**
+ * Confirms a message that carries a `clientMessageId` and reports whether it is
+ * new. The client sends an unconfirmed message again on its next connection, as
+ * it cannot tell a lost message from a lost confirmation, so a repeat is
+ * confirmed again but must not run again.
+ */
+function acceptClientMessage(ws: WebSocket, userId: string | number | null, data: AnyRecord): boolean {
+  const clientMessageId = typeof data.clientMessageId === 'string' ? data.clientMessageId : '';
+  if (!clientMessageId || clientMessageId.length > 100) {
+    return true;
+  }
+
+  const key = `${userId}:${clientMessageId}`;
+  const isNew = !receivedClientMessages.has(key);
+  if (isNew) {
+    receivedClientMessages.add(key);
+    if (receivedClientMessages.size > MAX_REMEMBERED_CLIENT_MESSAGES) {
+      const [oldest] = receivedClientMessages;
+      receivedClientMessages.delete(oldest);
+    }
+  }
+  sendJson(ws, { kind: 'client_message_received', clientMessageId, timestamp: new Date().toISOString() });
+  return isNew;
+}
+
 /**
  * Handles `chat.send`: resolves the session row (provider, project path, and
  * provider-native id all come from the database — never from the client),
@@ -933,10 +964,13 @@ function handlePermissionResponse(
  * - `chat.subscribe`           { sessions: [{ sessionId, lastSeq? }] }
  * - `chat.permission-response` { requestId, sessionId, allow, updatedInput?, message?, rememberEntry? }
  *
+ * Any message may carry a `clientMessageId`: it is then confirmed with
+ * `client_message_received` and handled once, however often it arrives.
+ *
  * Outbound protocol (server to client): every frame is `kind`-based — either
  * a provider `NormalizedMessage` (with `seq`) or a gateway event
- * (`chat_subscribed`, `chat_steer_accepted`, `session_upserted`,
- * `loading_progress`, `protocol_error`, `side_question`).
+ * (`chat_subscribed`, `chat_steer_accepted`, `client_message_received`,
+ * `session_upserted`, `loading_progress`, `protocol_error`, `side_question`).
  */
 /**
  * Runs a turn for a session with no client attached.
@@ -1026,6 +1060,10 @@ export function handleChatConnection(
 
       const data = parsed as AnyRecord;
       const messageType = typeof data.type === 'string' ? data.type : '';
+
+      if (!acceptClientMessage(ws, userId, data)) {
+        return;
+      }
 
       // Every message that names a session is refused here for a session the
       // account may not open, with the answer an unknown session gets.

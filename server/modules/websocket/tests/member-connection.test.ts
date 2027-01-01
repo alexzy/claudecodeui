@@ -174,3 +174,19 @@ test('a terminal needs the Shell switch and the project, is private, and ends wi
   assert.deepEqual(killed, [1]);
   endShellsOfAccount(1);
 });
+
+test('a message that arrives twice under one client id is confirmed twice and run once', async () => {
+  const frame = { type: 'chat.send', sessionId: 's-granted', content: 'repeated', clientMessageId: 'client-1' };
+  const ranBefore = runs.length;
+  const confirmations = (frames: AnyRecord[]) => frames.filter((entry) => entry.kind === 'client_message_received');
+
+  assert.equal(confirmations(await connectChat(member).send(frame))[0]?.clientMessageId, 'client-1');
+  // The repeat comes over a new connection, as after a reconnect.
+  const repeat = await connectChat(member).send(frame);
+  assert.deepEqual(repeat.map((entry) => entry.kind), ['client_message_received']);
+  assert.equal(runs.length, ranBefore + 1);
+
+  // Ids are per account.
+  await connectChat(1).send(frame);
+  assert.equal(runs.length, ranBefore + 2);
+});

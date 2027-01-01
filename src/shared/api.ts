@@ -476,7 +476,9 @@ export const api = {
       model?: unknown;
       effort?: unknown;
       permissionMode?: unknown;
-    }) => post('/api/providers/sessions', payload),
+      // The composer ignores further submits until this settles, so a request
+      // caught in a dead connection must fail instead of hanging for minutes.
+    }) => post('/api/providers/sessions', payload, { signal: AbortSignal.timeout(20_000) }),
     sessionMessages: (
       sessionId: string,
       pagination: { limit?: number | null; offset?: number } = {},

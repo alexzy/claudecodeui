@@ -44,7 +44,15 @@ class FakeWebSocket {
     FakeWebSocket.instances.push(this);
   }
 
-  send() {}
+  sent: Array<Record<string, unknown>> = [];
+
+  send(frame: string) {
+    this.sent.push(JSON.parse(frame) as Record<string, unknown>);
+  }
+
+  serverSends(frame: Record<string, unknown>) {
+    this.onmessage?.({ data: JSON.stringify(frame) });
+  }
 
   // A real socket closed by the page still fires `close`; firing it here means
   // a swap that forgot to detach its handler would be caught.
@@ -70,13 +78,19 @@ const { WebSocketProvider, useWebSocket } = await import('@/shared/context/WebSo
 /** Every status the provider rendered, in order, so a one-render flash is caught too. */
 let seen: string[] = [];
 let isConnected: boolean | null = null;
+let sendMessage: (message: unknown) => void = () => undefined;
+/** Kinds dispatched to subscribers. */
+let received: unknown[] = [];
 
 function RecordStatus() {
   const value = useWebSocket();
   seen.push(String(value.connectionStatus));
   useEffect(() => {
     isConnected = value.isConnected;
+    sendMessage = value.sendMessage;
   });
+  const { subscribe } = value;
+  useEffect(() => subscribe((event) => { received.push(event.kind); }), [subscribe]);
   return null;
 }
 
@@ -89,9 +103,11 @@ beforeEach(() => {
   FakeWebSocket.instances = [];
   seen = [];
   isConnected = null;
+  received = [];
   AUTH.current = { user: AUTH.user, token: 'token-1', isLoading: false };
   vi.stubGlobal('WebSocket', FakeWebSocket);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
@@ -227,4 +243,67 @@ test('a socket closed because the account changed reads the account again before
   act(() => socket(1).serverDrops(1012));
   await act(() => vi.advanceTimersByTimeAsync(3000));
   assert.equal(FakeWebSocket.instances.length, 3);
+});
+
+const sentOfType = (index: number, type: string) => socket(index).sent.filter((frame) => frame.type === type);
+
+test('a message sent into a dead socket that still reads as open is sent again on a new one', () => {
+  renderProvider();
+  act(() => socket(0).serverOpens());
+
+  act(() => sendMessage({ type: 'chat.send', sessionId: 's', content: 'hello' }));
+  const [first] = sentOfType(0, 'chat.send');
+  assert.ok(first?.clientMessageId);
+
+  // Nothing comes back: no close event either, as on a cut tunnel.
+  act(() => { vi.advanceTimersByTime(8000); });
+  assert.equal(lastStatus(), 'disconnected');
+  assert.equal(FakeWebSocket.instances.length, 2, 'reconnects at once');
+
+  act(() => socket(1).serverOpens());
+  assert.equal(lastStatus(), 'connected');
+  assert.deepEqual(sentOfType(1, 'chat.send'), [first], 'same id, so the server can tell a repeat');
+  assert.deepEqual(received, ['websocket_reconnected']);
+
+  // Once confirmed it is never sent again.
+  act(() => socket(1).serverSends({ kind: 'client_message_received', clientMessageId: first?.clientMessageId }));
+  act(() => socket(1).serverDrops());
+  act(() => { vi.advanceTimersByTime(3000); });
+  act(() => socket(2).serverOpens());
+  assert.equal(sentOfType(2, 'chat.send').length, 0);
+  assert.ok(!received.includes('client_message_received'));
+});
+
+test('messages sent while disconnected go out in order on reconnect, a stop request does not', () => {
+  renderProvider();
+  act(() => socket(0).serverOpens());
+  act(() => socket(0).serverDrops());
+
+  sendMessage({ type: 'chat.send', content: 'one' });
+  sendMessage({ type: 'chat.abort', sessionId: 's' });
+  sendMessage({ type: 'chat.steer', content: 'two' });
+
+  act(() => { vi.advanceTimersByTime(3000); });
+  act(() => socket(1).serverOpens());
+  assert.deepEqual(socket(1).sent.map((frame) => frame.content), ['one', 'two']);
+});
+
+test('a handshake that never completes is retried', () => {
+  renderProvider();
+  act(() => { vi.advanceTimersByTime(8000); });
+  assert.equal(FakeWebSocket.instances.length, 2);
+  act(() => socket(1).serverOpens());
+  assert.equal(lastStatus(), 'connected');
+});
+
+test('an unsent message is not handed to the next account', () => {
+  const view = renderProvider();
+  act(() => socket(0).serverOpens());
+  act(() => socket(0).serverDrops());
+  sendMessage({ type: 'chat.send', content: 'private' });
+
+  AUTH.current = { user: { id: 2 }, token: 'token-2', isLoading: false };
+  view.rerender(<WebSocketProvider><RecordStatus /></WebSocketProvider>);
+  act(() => socket(FakeWebSocket.instances.length - 1).serverOpens());
+  assert.equal(sentOfType(FakeWebSocket.instances.length - 1, 'chat.send').length, 0);
 });
